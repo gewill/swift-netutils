@@ -3,16 +3,14 @@
 import Foundation
 #if os(Linux)
     import Glibc
-    typealias InetFamily = UInt16
     typealias Flags = Int
     func destinationAddress(_ data: ifaddrs) -> UnsafeMutablePointer<sockaddr>! { return data.ifa_addr }
-    func socketLength4(_ addr: sockaddr) -> UInt32 { return UInt32(MemoryLayout<sockaddr>.size) }
+    func socketLength4(_ addr: UnsafePointer<sockaddr>) -> UInt32 { return UInt32(MemoryLayout<sockaddr>.size) }
 #else
     import Darwin
-    typealias InetFamily = UInt8
     typealias Flags = Int32
     func destinationAddress(_ data: ifaddrs) -> UnsafeMutablePointer<sockaddr>! { return data.ifa_dstaddr }
-    func socketLength4(_ addr: sockaddr) -> UInt32 { return socklen_t(addr.sa_len) }
+    func socketLength4(_ addr: UnsafePointer<sockaddr>) -> UInt32 { return socklen_t(addr.pointee.sa_len) }
 #endif
 
 /**
@@ -53,24 +51,30 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
      * - Returns: An array containing all network interfaces in your system.
      */
     public static func allInterfaces() -> [Interface] {
-        var interfaces : [Interface] = []
-        
         var ifaddrsPtr : UnsafeMutablePointer<ifaddrs>? = nil
-        if getifaddrs(&ifaddrsPtr) == 0 {
-            var ifaddrPtr = ifaddrsPtr
-            while ifaddrPtr != nil {
-                let addr = ifaddrPtr?.pointee.ifa_addr.pointee
-                if addr?.sa_family == InetFamily(AF_INET) || addr?.sa_family == InetFamily(AF_INET6) {
-                    interfaces.append(Interface(data: (ifaddrPtr?.pointee)!))
-                }
-                ifaddrPtr = ifaddrPtr?.pointee.ifa_next
-            }
-            freeifaddrs(ifaddrsPtr)
-        }
+        guard getifaddrs(&ifaddrsPtr) == 0 else { return [] }
+        defer { freeifaddrs(ifaddrsPtr) }
+        return interfaces(in: ifaddrsPtr)
+    }
 
+    /**
+     * Converts a linked list as returned by `getifaddrs` into `Interface` instances. This is separate from
+     * `allInterfaces()` so that tests can pass in entries that the machine running them does not have.
+     *
+     * Entries without an address and entries of a family other than IPv4 or IPv6 are skipped.
+     */
+    static func interfaces(in list: UnsafeMutablePointer<ifaddrs>?) -> [Interface] {
+        var interfaces : [Interface] = []
+        var ifaddrPtr = list
+        while let entry = ifaddrPtr {
+            if let interface = Interface(data: entry.pointee) {
+                interfaces.append(interface)
+            }
+            ifaddrPtr = entry.pointee.ifa_next
+        }
         return interfaces
     }
-    
+
     /**
      * Returns a new Interface instance that does not represent a real network interface, but can be used for (unit) testing.
      * - Returns: An instance of Interface that does *not* represent a real network interface.
@@ -95,11 +99,16 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
         self.broadcastAddress = broadcastAddress
     }
 
-    convenience init(data:ifaddrs) {
+    /**
+     * Creates an Interface from one `getifaddrs` entry. Fails for an entry that `allInterfaces()` does not report:
+     * one without a name or an address, or with an address of a family other than IPv4 or IPv6.
+     */
+    convenience init?(data:ifaddrs) {
+        guard let name = data.ifa_name, let family = Interface.extractFamily(data.ifa_addr) else { return nil }
         let flags = Flags(data.ifa_flags)
         let broadcastValid : Bool = ((flags & IFF_BROADCAST) == IFF_BROADCAST)
-        self.init(name: String(cString: data.ifa_name),
-            family: Interface.extractFamily(data),
+        self.init(name: String(cString: name),
+            family: family,
             address: Interface.extractAddress(data.ifa_addr),
             netmask: Interface.extractAddress(data.ifa_netmask),
             running: ((flags & IFF_RUNNING) == IFF_RUNNING),
@@ -108,23 +117,22 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
             multicastSupported: ((flags & IFF_MULTICAST) == IFF_MULTICAST),
             broadcastAddress: ((broadcastValid && destinationAddress(data) != nil) ? Interface.extractAddress(destinationAddress(data)) : nil))
     }
-    
-    fileprivate static func extractFamily(_ data:ifaddrs) -> Family {
-        var family : Family = .other
-        let addr = data.ifa_addr.pointee
-        if addr.sa_family == InetFamily(AF_INET) {
-            family = .ipv4
+
+    /// `ifa_addr` is `NULL` for an interface that has no address of the entry's kind, see `getifaddrs(3)`.
+    static func extractFamily(_ address: UnsafeMutablePointer<sockaddr>?) -> Family? {
+        guard let address = address else { return nil }
+        if address.pointee.sa_family == sa_family_t(AF_INET) {
+            return .ipv4
         }
-        else if addr.sa_family == InetFamily(AF_INET6) {
-            family = .ipv6
+        else if address.pointee.sa_family == sa_family_t(AF_INET6) {
+            return .ipv6
         }
         else {
-            family = .other
+            return nil
         }
-        return family
     }
 
-    fileprivate static func extractAddress(_ address: UnsafeMutablePointer<sockaddr>?) -> String? {
+    static func extractAddress(_ address: UnsafeMutablePointer<sockaddr>?) -> String? {
         guard let address = address else { return nil }
         if (address.pointee.sa_family == sa_family_t(AF_INET)) {
             return extractAddress_ipv4(address)
@@ -136,36 +144,26 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
             return nil
         }
     }
-    
-    fileprivate static func extractAddress_ipv4(_ address:UnsafeMutablePointer<sockaddr>) -> String? {
-        return address.withMemoryRebound(to: sockaddr.self, capacity: 1) { addr in
-            var address : String? = nil
-            var hostname = [CChar](repeating: 0, count: Int(2049))
-            if (getnameinfo(&addr.pointee, socklen_t(socketLength4(addr.pointee)), &hostname,
-                            socklen_t(hostname.count), nil, socklen_t(0), NI_NUMERICHOST) == 0) {
-                address = String(cString: hostname)
+
+    static func extractAddress_ipv4(_ address:UnsafeMutablePointer<sockaddr>) -> String? {
+        var hostname = [CChar](repeating: 0, count: Int(2049))
+        guard getnameinfo(address, socklen_t(socketLength4(address)), &hostname,
+                          socklen_t(hostname.count), nil, socklen_t(0), NI_NUMERICHOST) == 0 else { return nil }
+        return hostname.withUnsafeBufferPointer { $0.baseAddress.map { String(cString: $0) } }
+    }
+
+    /// - Parameter bufferLength: Size of the buffer handed to `inet_ntop`; only tests pass anything but the default.
+    static func extractAddress_ipv6(_ address:UnsafeMutablePointer<sockaddr>, bufferLength:Int = Int(INET6_ADDRSTRLEN)) -> String? {
+        var ip = [CChar](repeating: 0, count: bufferLength)
+        return address.withMemoryRebound(to: sockaddr_in6.self, capacity: 1) { addr6 in
+            ip.withUnsafeMutableBufferPointer { buffer in
+                // inet_ntop returns NULL when it fails, for example with ENOSPC for a buffer that is too small.
+                guard let text = inet_ntop(AF_INET6, &addr6.pointee.sin6_addr, buffer.baseAddress, socklen_t(buffer.count)) else { return nil }
+                return String(cString: text)
             }
-            else {
-                //            var error = String.fromCString(gai_strerror(errno))!
-                //            println("ERROR: \(error)")
-            }
-            return address
-            
         }
     }
-    
-    fileprivate static func extractAddress_ipv6(_ address:UnsafeMutablePointer<sockaddr>) -> String? {
-        var ip : [Int8] = [Int8](repeating: Int8(0), count: Int(INET6_ADDRSTRLEN))
-        return inetNtoP(address, ip: &ip)
-    }
-    
-    fileprivate static func inetNtoP(_ addr:UnsafeMutablePointer<sockaddr>, ip:UnsafeMutablePointer<Int8>) -> String? {
-        return addr.withMemoryRebound(to: sockaddr_in6.self, capacity: 1) { addr6 in
-            let conversion:UnsafePointer<CChar> = inet_ntop(AF_INET6, &addr6.pointee.sin6_addr, ip, socklen_t(INET6_ADDRSTRLEN))
-            return String(cString: conversion)
-        }
-    }
-    
+
     /**
      * Creates the network format representation of the interface's IP address. Wraps `inet_pton`.
      */
