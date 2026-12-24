@@ -49,10 +49,6 @@ The library is built and tested on iOS, tvOS, Mac Catalyst and macOS. The Linux
 support of upstream is kept and its tests run on every change, but it is not
 used by the maintainer of this fork.
 
-`NetUtils.podspec.json` is kept for projects that refer to this repository from
-a Podfile with `:git`. The fork does not publish to the CocoaPods trunk; the pod
-named `NetUtils` there is upstream 4.2.1.
-
 ## Usage
 
 This module contains only one class: `Interface`. This class represents a
