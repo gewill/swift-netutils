@@ -1,38 +1,54 @@
 # NetUtils for Swift
 
-![Swift Version 4](https://img.shields.io/badge/Swift-v4-yellow.svg)
-![Swift Version 5](https://img.shields.io/badge/Swift-v5-yellow.svg)
-[![CocoaPods Version Badge](https://img.shields.io/cocoapods/v/NetUtils.svg)](https://cocoapods.org/pods/NetUtils)
-[![License Badge](https://img.shields.io/cocoapods/l/NetUtils.svg)](LICENSE.txt)
-![Supported Platforms](https://img.shields.io/badge/platform-ios%20%7C%20macos%20%7C%20linux-lightgrey.svg)
-[![Percentage Documented Badge](http://svdo.github.io/swift-netutils/badge.svg)](http://svdo.github.io/swift-netutils/)
-[![Carthage compatible](https://img.shields.io/badge/Carthage-compatible-4BC51D.svg?style=flat)](https://github.com/Carthage/Carthage)
-[![Swift Package Manager compatible](https://img.shields.io/badge/Swift%20Package%20Manager-compatible-brightgreen.svg)](https://github.com/apple/swift-package-manager)
-[![Swift Build](https://github.com/svdo/swift-netutils/actions/workflows/swift-package.yml/badge.svg)](https://github.com/svdo/swift-netutils/actions/workflows/swift-package.yml)
-[![Xcode Build](https://github.com/svdo/swift-netutils/actions/workflows/objective-c-xcode.yml/badge.svg)](https://github.com/svdo/swift-netutils/actions/workflows/objective-c-xcode.yml)
-[![Join the chat at https://gitter.im/NetUtils-for-Swift/Lobby](https://badges.gitter.im/NetUtils-for-Swift/Lobby.svg)](https://gitter.im/NetUtils-for-Swift/Lobby)
+[![CI](https://github.com/gewill/swift-netutils/actions/workflows/ci.yml/badge.svg)](https://github.com/gewill/swift-netutils/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE.txt)
 
 Swift library that simplifies getting information about your network interfaces
-and their properties, both for iOS, macOS and Linux. This library is a wrapper
-around the BSD APIs like `getifaddrs`, to make it easy to use them from Swift.
+and their properties. It is a wrapper around the BSD API `getifaddrs`, to make
+it easy to use from Swift.
 
-Recommended way of integrating this library on macOS or iOS is using CocoaPods:
-https://cocoapods.org/pods/NetUtils. On Linux I recommend using the Swift
-Package Manager.
+## About This Fork
 
-This library works with both Swift 4 and Swift 5.
+This is a maintained fork of [svdo/swift-netutils][upstream] by Stefan van den
+Oord. The original repository is archived; its last release is 4.2.1. This fork
+continues from there, under the same [MIT license](LICENSE.txt) and with the
+same module name and API.
 
-## Background Info
+Differences from upstream 4.2.1:
 
-Some system APIs you can simply use from Swift, but others you cannot. The
-difference is that some are made available as a module, and some are not. The
-APIs around network interfaces are not exposed as a module, which means that you
-cannot use them from Swift without defining a module for them yourself. I
-documented this problem extensively [in a blog post][blog-post].
+- `Interface.allInterfaces()` no longer crashes on a `getifaddrs` entry that has
+  no address (`ifa_addr` is `NULL`); such an entry is skipped.
+- A failing `inet_ntop` gives an `Interface` without an address instead of a
+  crash.
+- The package manifest uses Swift tools version 5.9 and declares its platforms:
+  iOS 15, Mac Catalyst 15, macOS 12 and tvOS 15.
+- The code for Swift 3 and 4, the Xcode project, the generated documentation and
+  the sample apps are gone. Swift Package Manager is the supported way to use
+  the library; Carthage is not supported anymore.
+
+There are no changes to the public API or to the values it returns. See
+[CHANGELOG](CHANGELOG) for the details of every release.
 
 ## Installation
 
-This library can be installed via CocoaPods, Carthage and Swift Package Manager.
+Add the package in Xcode with the URL of this repository, or in
+`Package.swift`:
+
+```swift
+dependencies: [
+    .package(url: "https://github.com/gewill/swift-netutils", from: "4.3.0")
+]
+```
+
+Then add the product `NetUtils` to your target and `import NetUtils`.
+
+The library is built and tested on iOS, tvOS, Mac Catalyst and macOS. The Linux
+support of upstream is kept and its tests run on every change, but it is not
+used by the maintainer of this fork.
+
+`NetUtils.podspec.json` is kept for projects that refer to this repository from
+a Podfile with `:git`. The fork does not publish to the CocoaPods trunk; the pod
+named `NetUtils` there is upstream 4.2.1.
 
 ## Usage
 
@@ -42,10 +58,35 @@ surprisingly called `allInterfaces()`. This will return an array of `Interface`
 objects, which contain properties like their IP address, family, whether they
 are up and running, etc.
 
-Please note that both IPv4 and IPv6 interfaces are supported.
+```swift
+import NetUtils
+
+for interface in Interface.allInterfaces() where interface.isUp && !interface.isLoopback {
+    print(interface.name, interface.family.toString(), interface.address ?? "-")
+}
+```
+
+Please note that both IPv4 and IPv6 interfaces are supported. An interface name
+that has several addresses, for example one IPv4 address and a few IPv6
+addresses, is returned as several `Interface` instances. IPv6 addresses are
+returned without a zone, so `fe80::1` and not `fe80::1%en0`.
+
+`Interface` is `Identifiable`. It is neither `Equatable` nor `Comparable`, so
+that you can define the order that suits your app.
+
+## Background Info
+
+Some system APIs you can simply use from Swift, but others you cannot. The
+difference is that some are made available as a module, and some are not. When
+this library was written, the APIs around network interfaces were not exposed as
+a module, which is documented [in a blog post][blog-post] by the original
+author. Current SDKs expose them, and the library no longer needs a module map
+of its own.
 
 ## License
 
-This project is released under the [MIT license](LICENSE.txt).
+This project is released under the [MIT license](LICENSE.txt), copyright (c)
+2015 Stefan van den Oord.
 
+[upstream]: https://github.com/svdo/swift-netutils
 [blog-post]: https://medium.com/@stefanvdoord/using-system-headers-in-swift-8731e972adfe

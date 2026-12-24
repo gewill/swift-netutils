@@ -38,3 +38,6 @@ Carthage/Build
 
 # Swift Package Manager
 .build
+
+# Xcode opens the package directly
+.swiftpm
