@@ -231,7 +231,7 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
             s += " ip:\(ip)"
         }
         s += isUp ? " (up)" : " (down)"
-        s += isRunning ? " (running)" : "(not running)"
+        s += isRunning ? " (running)" : " (not running)"
         return s
     }
 }
