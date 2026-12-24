@@ -1,3 +1,25 @@
+Version 4.3.0
+=============
+First release of the maintained fork at https://github.com/gewill/swift-netutils.
+Upstream https://github.com/svdo/swift-netutils is archived.
+
+- Fixes a crash in `Interface.allInterfaces()` when `getifaddrs` returns an
+  entry without an address (`ifa_addr` is `NULL`). Such an entry is skipped.
+- Fixes a crash when `inet_ntop` fails. The `address` or `netmask` concerned
+  is `nil` in that case.
+- Updates the package manifest to Swift tools version 5.9 and declares the
+  platforms iOS 15, Mac Catalyst 15, macOS 12 and tvOS 15. The package builds
+  in the Swift 5 language mode.
+- Removes the conditional compilation for Swift 3 and 4 and the `ifaddrs`
+  module map script that it needed.
+- Removes the Xcode project, and with it Carthage support. Also removes the
+  generated documentation, the sample apps and `LinuxMain.swift`.
+- Moves the sources to `Sources/NetUtils` and the tests to
+  `Tests/NetUtilsTests`.
+- Adds tests that convert hand-made `getifaddrs` lists, and a macOS test that
+  compares the result of `allInterfaces()` with `ifconfig`.
+- No changes to the public API or to the values it returns.
+
 Version 4.2.1
 =============
 - Fixes runtime crash using `withMemoryRebound` and `sockaddr_storage` on iOS16 and macOS13
