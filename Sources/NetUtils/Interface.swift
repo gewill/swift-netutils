@@ -4,12 +4,14 @@ import Foundation
 #if os(Linux)
     import Glibc
     typealias Flags = Int
-    func destinationAddress(_ data: ifaddrs) -> UnsafeMutablePointer<sockaddr>! { return data.ifa_addr }
+    /// glibc keeps `ifa_broadaddr` and `ifa_dstaddr` in the union `ifa_ifu`; both members are the same pointer.
+    func broadcastOrDestinationAddress(_ data: ifaddrs) -> UnsafeMutablePointer<sockaddr>? { return data.ifa_ifu.ifu_dstaddr }
     func socketLength4(_ addr: UnsafePointer<sockaddr>) -> UInt32 { return UInt32(MemoryLayout<sockaddr>.size) }
 #else
     import Darwin
     typealias Flags = Int32
-    func destinationAddress(_ data: ifaddrs) -> UnsafeMutablePointer<sockaddr>! { return data.ifa_dstaddr }
+    /// `ifa_broadaddr` is a macro for `ifa_dstaddr`.
+    func broadcastOrDestinationAddress(_ data: ifaddrs) -> UnsafeMutablePointer<sockaddr>? { return data.ifa_dstaddr }
     func socketLength4(_ addr: UnsafePointer<sockaddr>) -> UInt32 { return socklen_t(addr.pointee.sa_len) }
 #endif
 
@@ -115,7 +117,7 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
             up: ((flags & IFF_UP) == IFF_UP),
             loopback: ((flags & IFF_LOOPBACK) == IFF_LOOPBACK),
             multicastSupported: ((flags & IFF_MULTICAST) == IFF_MULTICAST),
-            broadcastAddress: ((broadcastValid && destinationAddress(data) != nil) ? Interface.extractAddress(destinationAddress(data)) : nil))
+            broadcastAddress: broadcastValid ? Interface.extractAddress(broadcastOrDestinationAddress(data)) : nil)
     }
 
     /// `ifa_addr` is `NULL` for an interface that has no address of the entry's kind, see `getifaddrs(3)`.
@@ -211,7 +213,7 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
     /// Extracted from `ifaddrs->ifa_netmask`, supports both IPv4 and IPv6.
     public let netmask : String?
     
-    /// Extracted from `ifaddrs->ifa_dstaddr`. Not applicable for IPv6.
+    /// Extracted from `ifaddrs->ifa_broadaddr` if the `IFF_BROADCAST` flag is set. Not applicable for IPv6.
     public let broadcastAddress : String?
     
     fileprivate let running : Bool
