@@ -12,11 +12,13 @@ Version 4.4.0
     same address of the same interface. `id` is still new for every instance.
 - Adds an initializer that also takes `pointToPoint`, `destinationAddress` and
   `index`.
-- Fixes `broadcastAddress` on Linux. It was the address of the interface itself.
+- Fixes `broadcastAddress` on Linux. It was the address of the interface itself,
+  also for IPv6, which has no broadcast.
 - Fixes a missing space before `(not running)` in `debugDescription`.
 - Adds the configuration to build the documentation on Swift Package Index.
-- The podspec is no longer provided.
-- No breaking changes.
+- The podspec is no longer provided. Use Swift Package Manager.
+- No breaking changes. Only a subclass of `Interface` that already declares a
+  member with one of the new names has to rename it.
 
 Version 4.3.0
 =============
