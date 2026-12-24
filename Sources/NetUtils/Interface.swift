@@ -1,22 +1,14 @@
 //  Copyright (c) 2015 Stefan van den Oord. All rights reserved.
 
 import Foundation
-#if swift(>=3.2)
-    #if os(Linux)
-        import Glibc
-        typealias InetFamily = UInt16
-        typealias Flags = Int
-        func destinationAddress(_ data: ifaddrs) -> UnsafeMutablePointer<sockaddr>! { return data.ifa_addr }
-        func socketLength4(_ addr: sockaddr) -> UInt32 { return UInt32(MemoryLayout<sockaddr>.size) }
-    #else
-        import Darwin
-        typealias InetFamily = UInt8
-        typealias Flags = Int32
-        func destinationAddress(_ data: ifaddrs) -> UnsafeMutablePointer<sockaddr>! { return data.ifa_dstaddr }
-        func socketLength4(_ addr: sockaddr) -> UInt32 { return socklen_t(addr.sa_len) }
-    #endif
+#if os(Linux)
+    import Glibc
+    typealias InetFamily = UInt16
+    typealias Flags = Int
+    func destinationAddress(_ data: ifaddrs) -> UnsafeMutablePointer<sockaddr>! { return data.ifa_addr }
+    func socketLength4(_ addr: sockaddr) -> UInt32 { return UInt32(MemoryLayout<sockaddr>.size) }
 #else
-    import ifaddrs
+    import Darwin
     typealias InetFamily = UInt8
     typealias Flags = Int32
     func destinationAddress(_ data: ifaddrs) -> UnsafeMutablePointer<sockaddr>! { return data.ifa_dstaddr }
@@ -244,6 +236,4 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
     }
 }
 
-#if swift(>=5)
 extension Interface: Identifiable {}
-#endif
