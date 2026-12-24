@@ -5,6 +5,7 @@ import NetUtils
 // equality by `id`, order by `address`. If the library ever declared `Equatable` or `Comparable`, this would still
 // compile, but generic code like `sorted()` would use the library's implementation instead of the one below.
 // `testClientDeclaredOrdering` fails in that case, unless the library happens to give the same results.
+// This is what existing apps do, not a recommendation: `==` and `<` should use the same properties.
 extension NetUtils.Interface: Swift.Comparable {
     public static func == (lhs: NetUtils.Interface, rhs: NetUtils.Interface) -> Bool {
         return lhs.id == rhs.id
