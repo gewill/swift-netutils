@@ -24,8 +24,10 @@ The package needs Swift 5.9 or later, and it builds in the Swift 5 language mode
 ### Names of an Interface on Linux
 
 On Linux, an IPv4 address can have a label, such as `eth0:1` for an address of `eth0`. The system reports the label
-instead of the interface name, and so does ``Interface/name``. Other addresses of the same interface have the name
+instead of the interface name, and so does ``Interface/name``. An address of the same interface without a label has the name
 `eth0`. ``Interface/index`` is the same for all of them.
+
+The label is also part of ``Interface/stableID``, so that value changes if the label changes.
 
 The loopback interface is called `lo` on Linux and `lo0` on Apple platforms. Use ``Interface/isLoopback`` to recognize it.
 
@@ -34,7 +36,8 @@ The loopback interface is called `lo` on Linux and `lo0` on Apple platforms. Use
 ``Interface/isRunning`` is the flag `IFF_RUNNING`. Both systems describe it as "resources allocated", but it does not
 mean the same in practice:
 
-- On Linux, it follows the operational state of the interface. It is false if an interface is up but has no link.
+- On Linux, it follows the operational state of the interface. It is false, for example, for a virtual cable (`veth`) that
+  is up while its other end is down.
 - On macOS, it is also true for interfaces without a link, which `ifconfig` lists as `status: inactive`.
 
 So do not use it to find out whether a cable is connected or Wi-Fi is joined.
@@ -44,19 +47,25 @@ So do not use it to find out whether a cable is connected or Wi-Fi is joined.
 Linux allows an IPv4 address without a broadcast address on an interface that supports broadcast. The address itself is
 reported in that case, so ``Interface/broadcastAddress`` is equal to ``Interface/address``.
 
-Before version 4.4.0, this was the value for every IPv4 address on Linux, because of a mistake in the library.
+Before version 4.4.0, this was the value for every address of such an interface on Linux, also for IPv6. That was a
+mistake in the library.
 
-### The Same Address Twice
+### The Same Address Several Times
 
-On Linux, an interface can have the same IPv4 address twice with a different netmask. You get two instances that only
-differ in ``Interface/netmask`` and ``Interface/id``. Their ``Interface/stableID`` is equal.
+On Linux, an interface can have the same IPv4 address several times with a different netmask. A tunnel can also have it
+several times with a different other end. You get an instance for each of them, all with the same ``Interface/stableID``.
+If you need to tell them apart, add the ``Interface/netmask`` and the ``Interface/destinationAddress``:
+
+```swift
+let key = [interface.stableID, interface.netmask ?? "-", interface.destinationAddress ?? "-"]
+```
 
 ### Zones
 
 ``Interface/address`` never contains a zone in the result of ``Interface/allInterfaces()``, on any platform. There is only
 a difference for an interface that you create yourself with an address like `fe80::1%en0`:
 
-- On Apple platforms, ``Interface/isLinkLocal`` is true. If the system has an interface with this name,
+- On macOS, ``Interface/isLinkLocal`` is true. If the system has an interface with this name,
   ``Interface/addressBytes`` contains its index in the third and fourth byte, which are zero in the address itself.
 - On Linux, the address is not accepted. ``Interface/isLinkLocal`` is false, and ``Interface/addressBytes`` is `nil`.
 

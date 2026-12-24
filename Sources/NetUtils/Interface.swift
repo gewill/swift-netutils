@@ -39,8 +39,8 @@ import Foundation
  * ### Comparing and Sorting
  *
  * `Interface` is `Identifiable`, but not `Equatable`, `Hashable` or `Comparable`. It depends on your app whether two
- * instances with the same address are equal, and in which order you want to show them. Sort with a closure, or declare
- * the conformance that you need yourself, see <doc:SwiftUILists>.
+ * instances with the same address are equal, and in which order you want to show them. Sort with a closure, see
+ * <doc:SwiftUILists>.
  *
  * `Interface` is not `Sendable` either: it can have subclasses, and ``id`` can be changed. Copy the values that you need
  * into a type of your own to use them in another task or actor.
@@ -50,7 +50,8 @@ import Foundation
  * You can subclass `Interface`, for example to override a property in a test, see <doc:TestingYourCode>.
  *
  * - Note: A new version can add properties to this class. If a subclass already declares a member with the same name, it
- *   does not compile anymore until you rename that member. A member with that name in an `extension` keeps working.
+ *   does not compile anymore until you rename that member. The same can happen if you declare a property with that name
+ *   in an `extension` in one module and use it in another. An `extension` in the module that uses it keeps working.
  */
 open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
     /**
@@ -114,7 +115,7 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
      * down and loopback interfaces are included, so you usually filter the result:
      *
      * ```swift
-     * let usable = Interface.allInterfaces().filter { interface in
+     * let candidates = Interface.allInterfaces().filter { interface in
      *     interface.isUp && interface.isRunning && !interface.isLoopback
      * }
      * ```
@@ -208,6 +209,7 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
      *   - loopback: The value of ``isLoopback``.
      *   - multicastSupported: The value of ``supportsMulticast``.
      *   - broadcastAddress: The ``broadcastAddress``, or nil if there is none.
+     * - Returns: An interface with these properties.
      */
     public init(name:String, family:Family, address:String?, netmask:String?, running:Bool, up:Bool, loopback:Bool, multicastSupported:Bool, broadcastAddress:String?) {
         self.name = name
@@ -402,8 +404,8 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
      * ``Family/other``.
      *
      * - Note: ``address`` has no zone in the result of ``allInterfaces()``. If you create an interface yourself with an
-     *   address like `fe80::1%en0`, this is true on Apple platforms and false on Linux, because `inet_pton` only accepts a
-     *   zone on Apple platforms.
+     *   address like `fe80::1%en0`, this is true on macOS and false on Linux, because `inet_pton` accepts a zone on macOS
+     *   but not on Linux.
      */
     open var isLinkLocal: Bool {
         guard let address = address, let bytes = Interface.bytes(of: address, family: family) else { return false }
@@ -453,7 +455,9 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
      *
      * - Important: The value contains the address. Be as careful with it as with the address itself, for example when you
      *   write it to a log.
-     * - Note: On Linux, an interface can have the same address twice with a different ``netmask``. Both have the same value.
+     * - Note: The value is not unique in all cases. On Linux, an interface can have the same address several times with a
+     *   different ``netmask`` or ``destinationAddress``, and all of them have the same value. It also changes if the ``name``
+     *   changes, which on Linux includes the label of an address. See <doc:PlatformDifferences>.
      */
     open var stableID: String {
         return "\(name)/\(family.toString())" + (address.map { "/\($0)" } ?? "")
@@ -463,11 +467,11 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
      * Whether the system has allocated the resources that it needs to operate the interface.
      *
      * This is the `IFF_RUNNING` flag, which the system headers describe as "resources allocated". It is separate from
-     * ``isUp``: an interface can be up without running, so check both to find the interfaces that you can use.
+     * ``isUp``: an interface can be up without running. Check both to leave out interfaces that you cannot use.
      *
      * - Important: This does not tell you that the network can be reached. On macOS it is also true for interfaces that
-     *   `ifconfig` lists as `status: inactive`. On Linux the flag follows the operational state of the interface, so it is
-     *   false if, for example, the other end of a virtual cable is down.
+     *   `ifconfig` lists as `status: inactive`. On Linux the flag follows the operational state of the interface. It is
+     *   false, for example, for a virtual cable (`veth`) of which the other end is down.
      */
     open var isRunning: Bool { return running }
     
@@ -476,13 +480,13 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
      *
      * This is the `IFF_UP` flag. It is a setting that an administrator can change, for example with `ifconfig en0 down`. The
      * system does not send anything through an interface that is down, but the interface can still have addresses and be part
-     * of the result of ``Interface/allInterfaces()``.
+     * of the result of ``allInterfaces()``.
      *
-     * An interface that is up is not necessarily connected to anything, see ``isRunning``. A common filter for interfaces that
-     * you can use is:
+     * An interface that is up is not necessarily connected to anything, see ``isRunning``. A common filter to leave out
+     * interfaces that you cannot use is:
      *
      * ```swift
-     * let usable = Interface.allInterfaces().filter { interface in
+     * let candidates = Interface.allInterfaces().filter { interface in
      *     interface.isUp && interface.isRunning && !interface.isLoopback
      * }
      * ```
@@ -503,7 +507,7 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
     /**
      * Whether the interface connects to exactly one other end, instead of a network with many devices.
      *
-     * This is the `IFF_POINTOPOINT` flag. It is set for tunnels, for example the `utun` interfaces of macOS.
+     * This is the `IFF_POINTOPOINT` flag. It is set, for example, for the `utun` interfaces of macOS, which are tunnels.
      *
      * If this is true, ``destinationAddress`` can contain the address of the other end. It is always false for an interface
      * that you create yourself, unless you override it in a subclass.
@@ -533,8 +537,10 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
     /**
      * Whether ``address`` is an IPv4 or an IPv6 address.
      *
-     * ``netmask`` is of the same family. An interface that has both kinds of addresses is returned as several instances, so
-     * filter by this property to get only one kind:
+     * It can also be ``Family/other`` for an interface that you create yourself. ``netmask`` is of the same family.
+     *
+     * An interface that has both kinds of addresses is returned as several instances, so filter by this property to get only
+     * one kind:
      *
      * ```swift
      * let ipv4 = Interface.allInterfaces().filter { $0.family == .ipv4 }
@@ -565,27 +571,32 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
     /**
      * The netmask in the notation of an address, for example `255.255.255.0` or `ffff:ffff:ffff:ffff::`.
      *
-     * The bits that are one in the netmask are the part of ``address`` that identifies the network. ``prefixLength`` gives the
-     * number of these bits, which is the usual way to write it for IPv6.
+     * The bits that are one in the netmask are the part of ``address`` that identifies the network. They normally are the
+     * first bits, and ``prefixLength`` is their number then.
      *
-     * This is nil if the system reports no netmask for the address, and for an interface that you create without one.
+     * This is nil if the system reports no netmask for the address or if it cannot be converted to text, and for an
+     * interface that you create without one.
      *
      * The value comes from the field `ifa_netmask` of `getifaddrs`.
      */
     public let netmask : String?
     
     /**
-     * The IPv4 address that reaches all devices of the network, for example `192.0.2.255`.
+     * The broadcast address of an IPv4 network, for example `192.0.2.255`.
      *
-     * This is nil in these cases:
+     * A packet to this address is meant for all devices of the network. In the result of ``allInterfaces()``, this is nil
+     * in these cases:
      *
      * - The interface does not support broadcast, for example because it is a loopback interface.
      * - The address is an IPv6 address. IPv6 has no broadcast.
+     * - The system does not report a broadcast address.
+     *
+     * For an interface that you create yourself, this is the value that you passed, whatever the other properties are.
      *
      * The value comes from the field `ifa_broadaddr` of `getifaddrs`, if the flag `IFF_BROADCAST` is set.
      *
-     * - Note: On Linux, an address can be configured without a broadcast address. This is the same as ``address`` in that
-     *   case.
+     * - Note: On Linux, an IPv4 address of an interface that supports broadcast can be configured without a broadcast
+     *   address. This is equal to ``address`` in that case, so compare the two before you send anything to it.
      */
     public let broadcastAddress : String?
 
@@ -605,17 +616,19 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
     /**
      * The number that the system uses for the interface.
      *
-     * All addresses of an interface have the same index, so you can use it to find the ones that belong together:
+     * All addresses of an interface have the same index, so you can use it to find the ones that belong together. Leave out
+     * the instances without an index, because they can be of different interfaces:
      *
      * ```swift
-     * let addressesByIndex = Dictionary(grouping: Interface.allInterfaces(), by: \.index)
+     * let interfaces = Interface.allInterfaces().filter { $0.index != nil }
+     * let addressesByIndex = Dictionary(grouping: interfaces, by: \.index)
      * ```
      *
      * You also need it for system APIs that take an interface as a number, for example as `sin6_scope_id` of a
      * `sockaddr_in6`.
      *
      * This is nil if the system finds no interface with this name, for example because it was removed while the list was
-     * created. It is also nil for every interface that you create yourself.
+     * created, and if the lookup fails. It is also nil for every interface that you create yourself.
      *
      * The value comes from `if_nametoindex`, called at the time that this instance was created.
      */
@@ -630,8 +643,8 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
     /**
      * The interface name, the same as ``name``.
      *
-     * You get this text if you print an interface or use it in a string. It does not contain the address, so instances for
-     * several addresses of an interface have the same description.
+     * You get this text if you print an interface or use it in a string. It does not contain the address, so you cannot use
+     * it to tell several addresses of an interface apart.
      */
     open var description: String { return name }
     

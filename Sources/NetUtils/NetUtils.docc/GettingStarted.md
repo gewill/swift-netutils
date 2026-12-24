@@ -25,11 +25,11 @@ targets: [
 ### List the Interfaces
 
 ``Interface/allInterfaces()`` returns everything that has an IPv4 or IPv6 address. That includes interfaces that you
-rarely want to show, such as the loopback interface. For the interfaces that can be used to reach other devices, check
-three properties:
+rarely want to show, such as the loopback interface. Check three properties to leave out interfaces that you cannot use
+to reach other devices:
 
 ```swift
-let usable = Interface.allInterfaces().filter { interface in
+let candidates = Interface.allInterfaces().filter { interface in
     interface.isUp && interface.isRunning && !interface.isLoopback
 }
 ```
@@ -42,16 +42,17 @@ let usable = Interface.allInterfaces().filter { interface in
 | ``Interface/isPointToPoint`` | Does it connect to exactly one other end, like a tunnel? |
 | ``Interface/supportsMulticast`` | Can it send one packet to a group of receivers? |
 
-None of these properties tells you whether the internet or a certain server can be reached. To find that out, connect to
-the server.
+The interfaces that remain are candidates. None of these properties tells you whether the interface is connected, or
+whether a certain server can be reached. To find that out, connect to the server.
 
-### Separate Tunnels From Other Interfaces
+### Separate Point-to-Point Interfaces
 
-A tunnel is a point-to-point interface. Use this to show tunnels separately, or to leave them out:
+Some interfaces connect to exactly one other end, for example the `utun` interfaces that macOS uses for tunnels. You can
+show them separately, or leave them out:
 
 ```swift
-let tunnels = usable.filter { $0.isPointToPoint }
-let others = usable.filter { !$0.isPointToPoint }
+let pointToPoint = candidates.filter { $0.isPointToPoint }
+let others = candidates.filter { !$0.isPointToPoint }
 ```
 
 ### Get the Current State Again

@@ -40,7 +40,8 @@ let added = new.filter { !before.contains($0.stableID) }
 ```
 
 The value only covers the name, family and address. An interface that goes down but keeps its address has the same
-value, so compare ``Interface/isUp`` and the other properties yourself if you need to know that.
+value, so compare ``Interface/isUp`` and the other properties yourself if you need to know that. On Linux, two entries
+can even have the same value, see <doc:PlatformDifferences>.
 
 ### Sort the Interfaces
 
@@ -53,28 +54,28 @@ let sorted = interfaces.sorted { first, second in
 }
 ```
 
-### Declare Your Own Conformance
-
-If you need the same order in many places, you can make the class `Comparable` in your app:
+If you need this order in many places, put it in an extension:
 
 ```swift
-extension NetUtils.Interface: Swift.Comparable {
-    public static func == (lhs: NetUtils.Interface, rhs: NetUtils.Interface) -> Bool {
-        return lhs.id == rhs.id
-    }
-
-    public static func < (lhs: NetUtils.Interface, rhs: NetUtils.Interface) -> Bool {
-        return lhs.address ?? "" < rhs.address ?? ""
+extension Array where Element == Interface {
+    func sortedByAddress() -> [Interface] {
+        return sorted { first, second in
+            (first.addressBytes ?? []).lexicographicallyPrecedes(second.addressBytes ?? [])
+        }
     }
 }
 ```
 
-Swift 6 warns about a conformance of a type from one module to a protocol from another. The module names in the first
-line tell the compiler that this is intended. Do this in an app and not in a library, because two modules that declare
-the same conformance get in each other's way.
+### Think Twice Before You Add a Conformance
 
-NetUtils does not declare `Equatable`, `Hashable` or `Comparable` itself. If it did, generic code such as `sorted()`
-would use its implementation instead of the one in your app, without an error.
+NetUtils does not declare `Equatable`, `Hashable` or `Comparable` for ``Interface``, so you can do that in your app. A
+function like the one above is usually the better choice. If you do need `Comparable`, mind two things:
+
+- Use the same properties for `==` and `<`. For any two values, exactly one of `a == b`, `a < b` and `b < a` has to be
+  true. Comparing ``Interface/id`` in `==` and ``Interface/address`` in `<` breaks this rule, because two instances with
+  the same address have a different `id`.
+- Write the module names, as in `extension NetUtils.Interface: Swift.Comparable`. Otherwise Swift 6 warns about a
+  conformance of a type from one module to a protocol from another.
 
 ### Use the Values in Another Task
 
@@ -94,5 +95,5 @@ struct AddressRow: Identifiable, Hashable, Sendable {
 }
 ```
 
-Such a type is also a good model for the rows of a list. It is `Hashable`, so SwiftUI and your own code can compare two
-values.
+Such a type is also a good model for the rows of a list, because it only contains what a row shows. Two values are equal
+if all of their properties are.

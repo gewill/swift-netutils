@@ -9,10 +9,12 @@ the interface and is the same in all of its instances. The address, the netmask 
 
 ### Group the Addresses of an Interface
 
-All addresses of an interface have the same ``Interface/index``:
+All addresses of an interface have the same ``Interface/index``. It is `nil` if the system cannot look it up. Leave those
+instances out, because they can be of different interfaces:
 
 ```swift
-let addressesByIndex = Dictionary(grouping: Interface.allInterfaces(), by: \.index)
+let interfaces = Interface.allInterfaces().filter { $0.index != nil }
+let addressesByIndex = Dictionary(grouping: interfaces, by: \.index)
 ```
 
 Grouping by ``Interface/name`` gives the same result on Apple platforms. On Linux, an IPv4 address can have a label that
@@ -21,18 +23,19 @@ is reported as its name, see <doc:PlatformDifferences>.
 ### Pick a Kind of Address
 
 Use ``Interface/family`` to select IPv4 or IPv6, and ``Interface/isLinkLocal`` to leave out addresses that are only valid
-on one link. This finds an IPv4 address that other devices in the network can use:
+on one link. This finds an IPv4 address that is a good candidate to show to a user:
 
 ```swift
-func firstUsableIPv4Address(in interfaces: [Interface] = Interface.allInterfaces()) -> String? {
-    return interfaces.first { interface in
-        interface.family == .ipv4 && interface.isUp && interface.isRunning
-            && !interface.isLoopback && !interface.isLinkLocal
-    }?.address
+func firstIPv4Candidate(in interfaces: [Interface] = Interface.allInterfaces()) -> String? {
+    return interfaces
+        .filter { $0.family == .ipv4 && $0.isUp && $0.isRunning && !$0.isLoopback && !$0.isLinkLocal }
+        .compactMap { $0.address }
+        .first
 }
 ```
 
-A device can have several addresses that match, for example one for Wi-Fi and one for a tunnel, and the order of the
+This does not prove that other devices can reach the address. On macOS, for example, an interface without a link can also
+be running, see <doc:PlatformDifferences>. A device can also have several addresses that match, and the order of the
 result is not defined. If it matters which one you get, let the user choose.
 
 ### Connect to a Link-Local Address
@@ -65,15 +68,16 @@ For `192.0.2.10` with the netmask `255.255.255.0`, this prints `192.0.2.10/24`. 
 
 ### Know When There Is Another Address
 
-An interface supports broadcast or is point-to-point. That determines whether ``Interface/broadcastAddress`` or
-``Interface/destinationAddress`` can have a value:
+The kind of the interface determines whether ``Interface/broadcastAddress`` or ``Interface/destinationAddress`` can have a
+value in the result of ``Interface/allInterfaces()``:
 
 | Interface | `broadcastAddress` | `destinationAddress` |
 |---|---|---|
-| Supports broadcast, IPv4 address | The address that reaches all devices of the network | `nil` |
+| Supports broadcast, IPv4 address | The broadcast address of the network, `nil` if the system does not report it | `nil` |
 | Supports broadcast, IPv6 address | `nil`, IPv6 has no broadcast | `nil` |
 | Point-to-point | `nil` | The other end, `nil` if the system does not report it |
 | Loopback | `nil` | `nil` |
 
-The address of the other end can be equal to ``Interface/address``. The interface does not tell you a separate address
-for the other end in that case.
+Both can be equal to ``Interface/address``. For the broadcast address, this happens on Linux if none is configured. For
+the other end, it happens if the tunnel was set up without a separate address for it. Compare them with
+``Interface/address`` before you use them.

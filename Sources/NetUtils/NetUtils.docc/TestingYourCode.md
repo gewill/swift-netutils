@@ -12,11 +12,11 @@ certain names or addresses in a test. Pass the interfaces to your code instead, 
 Give your function a parameter for the interfaces. With a default value, the rest of your app does not notice:
 
 ```swift
-func firstUsableIPv4Address(in interfaces: [Interface] = Interface.allInterfaces()) -> String? {
-    return interfaces.first { interface in
-        interface.family == .ipv4 && interface.isUp && interface.isRunning
-            && !interface.isLoopback && !interface.isLinkLocal
-    }?.address
+func firstIPv4Candidate(in interfaces: [Interface] = Interface.allInterfaces()) -> String? {
+    return interfaces
+        .filter { $0.family == .ipv4 && $0.isUp && $0.isRunning && !$0.isLoopback && !$0.isLinkLocal }
+        .compactMap { $0.address }
+        .first
 }
 ```
 
@@ -41,8 +41,8 @@ let disabled = Interface(name: "en1", family: .ipv4, address: "198.51.100.10", n
 Both together are enough to test the function above:
 
 ```swift
-XCTAssertEqual(firstUsableIPv4Address(in: [disabled, wifi]), "192.0.2.10")
-XCTAssertNil(firstUsableIPv4Address(in: [disabled]))
+XCTAssertEqual(firstIPv4Candidate(in: [disabled, wifi]), "192.0.2.10")
+XCTAssertNil(firstIPv4Candidate(in: [disabled]))
 ```
 
 The addresses in these examples are reserved for documentation: `192.0.2.0/24`, `198.51.100.0/24` and `203.0.113.0/24`

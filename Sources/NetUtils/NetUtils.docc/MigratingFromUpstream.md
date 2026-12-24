@@ -48,5 +48,8 @@ Version 4.4.0 added these properties:
 - ``Interface/isLinkLocal`` and ``Interface/scopedAddress`` for link-local addresses.
 - ``Interface/stableID`` to recognize an address after a refresh.
 
-If you have a subclass of ``Interface`` that already declares a member with one of these names, rename that member. If you
-declared one in an `extension`, your code keeps compiling and uses your member.
+Your code can already have a property with one of these names. What you have to do depends on where it is:
+
+- In a subclass of ``Interface``: rename it, because the subclass does not compile anymore.
+- In an `extension`, in the same module as the code that uses it: nothing. Your code keeps using your property.
+- In an `extension` in another module than the code that uses it: rename it if the compiler reports an ambiguous use.
