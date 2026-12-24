@@ -1,3 +1,11 @@
+Unreleased
+==========
+- Documents every public symbol in detail: what the value is, when it is `nil`,
+  and where Apple platforms and Linux differ.
+- Adds articles to the documentation: getting started, choosing an address,
+  SwiftUI lists, testing, platform differences, and migrating from upstream.
+- No changes to the code of the library.
+
 Version 4.4.0
 =============
 - Adds properties to `Interface`:
