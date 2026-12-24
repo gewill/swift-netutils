@@ -308,7 +308,7 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
     public let netmask : String?
     
     /// Extracted from `ifaddrs->ifa_broadaddr` if the `IFF_BROADCAST` flag is set. Always nil for IPv6, which has
-    /// no broadcast.
+    /// no broadcast. On Linux, this is equal to `address` if the interface has the flag but no broadcast address.
     public let broadcastAddress : String?
 
     /// The address of the other end of a point-to-point interface, extracted from `ifaddrs->ifa_dstaddr`. This is
@@ -317,8 +317,8 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
     public let destinationAddress : String?
 
     /// The number that the system uses for the interface, as returned by `if_nametoindex` at the time that this
-    /// instance was created. All addresses of an interface have the same index. This is nil if there is no
-    /// interface with this name.
+    /// instance was created. All addresses of an interface have the same index. This is nil if the system
+    /// finds no interface with this name.
     public let index : UInt32?
     
     fileprivate let running : Bool

@@ -25,8 +25,8 @@ Differences from upstream 4.2.1:
   no address (`ifa_addr` is `NULL`); such an entry is skipped.
 - A failing `inet_ntop` gives an `Interface` without an address instead of a
   crash.
-- On Linux, `broadcastAddress` is the broadcast address. Upstream returns the
-  address of the interface itself.
+- On Linux, `broadcastAddress` is the broadcast address if the interface has one.
+  Upstream always returns the address of the interface itself.
 - `Interface` has more properties, see [Usage](#usage).
 - The package manifest uses Swift tools version 5.9 and declares its platforms:
   iOS 15, Mac Catalyst 15, macOS 12 and tvOS 15.
@@ -82,7 +82,7 @@ Version 4.4.0 added these properties:
 | `isPointToPoint` | Whether the interface connects to one other end, like most VPN interfaces |
 | `destinationAddress` | The address of that other end, `nil` if there is none |
 | `index` | The number that the system uses for the interface, `nil` if there is no interface with this name |
-| `prefixLength` | The length of the `netmask`, for example 24 for `255.255.255.0`; `nil` if the netmask is missing or not contiguous |
+| `prefixLength` | The length of the `netmask`, for example 24 for `255.255.255.0`; `nil` if the netmask is missing, not valid or not contiguous |
 | `isLinkLocal` | Whether the address is in `169.254.0.0/16` or `fe80::/10` |
 | `scopedAddress` | The address, with a zone if it is an IPv6 link-local address: `fe80::1%en0` |
 | `stableID` | Identifies the combination of interface name, family and address |
