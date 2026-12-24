@@ -53,14 +53,16 @@ class SourceCompatibilityTests: XCTestCase {
     }
 
     func testClientDeclaredOrdering() {
+        // By name the order would be the other way around.
         let interfaces = [
-            Interface.createTestDummy("en1", family: .ipv4, address: "192.0.2.20", multicastSupported: true, broadcastAddress: nil),
-            Interface.createTestDummy("en0", family: .ipv4, address: "192.0.2.10", multicastSupported: true, broadcastAddress: nil),
+            Interface.createTestDummy("en0", family: .ipv4, address: "192.0.2.20", multicastSupported: true, broadcastAddress: nil),
+            Interface.createTestDummy("en1", family: .ipv4, address: "192.0.2.10", multicastSupported: true, broadcastAddress: nil),
         ]
+        let sameAddress = Interface.createTestDummy("en0", family: .ipv4, address: "192.0.2.20", multicastSupported: true, broadcastAddress: nil)
 
-        XCTAssertEqual(interfaces.sorted().map { $0.name }, ["en0", "en1"])
+        XCTAssertEqual(interfaces.sorted().map { $0.name }, ["en1", "en0"])
         XCTAssertEqual(interfaces[0], interfaces[0])
-        XCTAssertNotEqual(interfaces[0], interfaces[1])
+        XCTAssertNotEqual(interfaces[0], sameAddress)
     }
 
     func testAllInterfacesReturnsSupportedFamiliesOnly() {
