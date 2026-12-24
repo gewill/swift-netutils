@@ -1,0 +1,70 @@
+import XCTest
+import NetUtils
+
+// Apps that use this library sort interfaces with a conformance they declare themselves. If the library ever
+// declared `Equatable` or `Comparable`, their conformance would be a redeclaration and they would stop
+// compiling, and so would this file.
+extension NetUtils.Interface: Swift.Comparable {
+    public static func == (lhs: NetUtils.Interface, rhs: NetUtils.Interface) -> Bool {
+        return lhs.name == rhs.name && lhs.address == rhs.address
+    }
+
+    public static func < (lhs: NetUtils.Interface, rhs: NetUtils.Interface) -> Bool {
+        return (lhs.name, lhs.address ?? "") < (rhs.name, rhs.address ?? "")
+    }
+}
+
+/// Uses the public API the way existing clients do, without `@testable`. A change that breaks them fails to compile.
+class SourceCompatibilityTests: XCTestCase {
+
+    func testPublicInitializerAndProperties() {
+        let interface = Interface(name: "en0", family: .ipv4, address: "192.0.2.10", netmask: "255.255.255.0",
+                                  running: true, up: true, loopback: false, multicastSupported: true,
+                                  broadcastAddress: "192.0.2.255")
+
+        XCTAssertEqual(interface.name, "en0")
+        XCTAssertEqual(interface.family, Interface.Family.ipv4)
+        XCTAssertEqual(interface.address, "192.0.2.10")
+        XCTAssertEqual(interface.netmask, "255.255.255.0")
+        XCTAssertEqual(interface.broadcastAddress, "192.0.2.255")
+        XCTAssertTrue(interface.isRunning)
+        XCTAssertTrue(interface.isUp)
+        XCTAssertFalse(interface.isLoopback)
+        XCTAssertTrue(interface.supportsMulticast)
+        XCTAssertEqual(interface.addressBytes ?? [], [192, 0, 2, 10])
+        XCTAssertEqual(interface.description, "en0")
+    }
+
+    func testFamilies() {
+        let families: [Interface.Family] = [.ipv4, .ipv6, .other]
+
+        XCTAssertEqual(families.map { $0.toString() }, ["IPv4", "IPv6", "other"])
+        XCTAssertEqual(families.map { $0.rawValue }, [0, 1, 2])
+    }
+
+    func testIdentifiable() {
+        func identifier<T: Identifiable>(of value: T) -> T.ID { return value.id }
+        let first = Interface.createTestDummy("en0", family: .ipv6, address: "2001:db8::1", multicastSupported: true, broadcastAddress: nil)
+        let second = Interface.createTestDummy("en0", family: .ipv6, address: "2001:db8::1", multicastSupported: true, broadcastAddress: nil)
+
+        let firstIdentifier: UUID = identifier(of: first)
+        XCTAssertEqual(firstIdentifier, first.id)
+        XCTAssertNotEqual(first.id, second.id)
+    }
+
+    func testClientDeclaredOrdering() {
+        let interfaces = [
+            Interface.createTestDummy("en1", family: .ipv4, address: "192.0.2.20", multicastSupported: true, broadcastAddress: nil),
+            Interface.createTestDummy("en0", family: .ipv4, address: "192.0.2.10", multicastSupported: true, broadcastAddress: nil),
+        ]
+
+        XCTAssertEqual(interfaces.sorted().map { $0.name }, ["en0", "en1"])
+    }
+
+    func testAllInterfacesReturnsSupportedFamiliesOnly() {
+        for interface in Interface.allInterfaces() {
+            XCTAssertNotEqual(interface.family, .other)
+            XCTAssertFalse(interface.address?.contains("%") ?? false, "\(interface.name) has a scope suffix")
+        }
+    }
+}

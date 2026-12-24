@@ -62,6 +62,8 @@ class NetUtilsTests: XCTestCase {
         }
     }
 
+    /// Prints which values are present rather than the values themselves, so that test logs can be shared
+    /// without giving away the addresses of the machine that ran them.
     func dumpInterfaces(interfaces:[Interface]) {
         for i in interfaces {
             let running = i.isRunning ? "running" : "not running"
@@ -69,15 +71,9 @@ class NetUtilsTests: XCTestCase {
             let loopback = i.isLoopback ? ", loopback" : ""
             print("\(i.name) (\(running), \(up)\(loopback))")
             print("    Family: \(i.family.toString())")
-            if let a = i.address {
-                print("    Address: \(a)")
-            }
-            if let nm = i.netmask {
-                print("    Netmask: \(nm)")
-            }
-            if let b = i.broadcastAddress {
-                print("    broadcast: \(b)")
-            }
+            print("    Address: \(i.address == nil ? "no" : "yes")")
+            print("    Netmask: \(i.netmask == nil ? "no" : "yes")")
+            print("    broadcast: \(i.broadcastAddress == nil ? "no" : "yes")")
             let mc = i.supportsMulticast ? "yes" : "no"
             print("    multicast: \(mc)")
         }
