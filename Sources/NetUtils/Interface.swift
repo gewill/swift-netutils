@@ -621,8 +621,9 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
     /**
      * The number that the system uses for the interface.
      *
-     * All addresses of an interface have the same index, so you can use it to find the ones that belong together. Leave out
-     * the instances without an index, because they can be of different interfaces:
+     * All addresses of an interface have the same index, unless it is nil for some of them because the lookup failed. So you
+     * can use it to find the ones that belong together. Leave out the instances without an index, because they can be of
+     * different interfaces:
      *
      * ```swift
      * let interfaces = Interface.allInterfaces().filter { $0.index != nil }
