@@ -43,8 +43,9 @@ let added = new.filter { !before.contains($0.stableID) }
 The value only covers the name, family and address. An interface that goes down but keeps its address has the same
 value, so compare ``Interface/isUp`` and the other properties yourself if you need to know that.
 
-On Linux, this example misses an entry that has the same address as an earlier one with another netmask or another other
-end. <doc:PlatformDifferences> has a key that covers these cases.
+On Linux, this example misses an entry if the interface already had the same address with a different netmask or a
+different other end. It also reports an address as added if only its label changed, because the label is part of the name.
+See <doc:PlatformDifferences>.
 
 ### Sort the Interfaces
 

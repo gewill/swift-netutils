@@ -44,7 +44,7 @@ class DocumentationExamplesTests: XCTestCase {
         XCTAssertFalse(addressesByIndex.isEmpty)
         XCTAssertEqual(addressesByIndex.values.reduce(0) { $0 + $1.count }, interfaces.count)
         for (index, addresses) in addressesByIndex {
-            for interface in addresses { XCTAssertEqual(if_nametoindex(interface.name), index) }
+            for interface in addresses { XCTAssertEqual(interface.index, index) }
         }
     }
 
@@ -276,18 +276,24 @@ class DocumentationExamplesTests: XCTestCase {
         return examples
     }
 
-    /// Leaves out lines that are a comment, and code that is disabled with `#if false`. A comment behind code stays, so an
-    /// example with one has to be the same. Code for one platform is not left out: it is compiled in the tests there.
+    /// Leaves out lines that are a comment, and code inside `#if`, which may not be compiled. The only condition that counts
+    /// as compiled is `canImport(SwiftUI)`, which is true in the tests on macOS. A comment behind code stays, so an example
+    /// with one has to be the same.
     private func withoutComments(_ code: String) -> String {
         var isInBlock = false
-        var disabledDepth = 0
+        var conditions: [Bool] = []
         return code.components(separatedBy: "\n").filter { line in
             let content = line.trimmingCharacters(in: .whitespaces)
-            if content == "#if false" || (disabledDepth > 0 && content.hasPrefix("#if ")) { disabledDepth += 1 }
-            if disabledDepth > 0 {
-                if content.hasPrefix("#endif") { disabledDepth -= 1 }
-                return false
+            if isInBlock {
+                // Nothing in a comment is a condition.
+            } else if content.hasPrefix("#if") {
+                conditions.append(content == "#if canImport(SwiftUI)")
+            } else if content.hasPrefix("#else") {
+                conditions[conditions.count - 1] = false
+            } else if content.hasPrefix("#endif") {
+                conditions.removeLast()
             }
+            if conditions.contains(false) { return false }
             if content.hasPrefix("/*") { isInBlock = true }
             defer { if content.hasSuffix("*/") { isInBlock = false } }
             return !isInBlock && !content.hasPrefix("//")

@@ -439,11 +439,11 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
     }
 
     /**
-     * A value that stays the same for the same address of the same interface.
+     * A value that is the same for every instance with the same name, family and address.
      *
      * It is computed from ``name``, ``family`` and ``address``. In contrast to ``id``, it is equal in two results of
-     * ``allInterfaces()`` if the interface still has the address. Use it to compare two results, or to keep the identity of a
-     * row when you refresh a list:
+     * ``allInterfaces()`` as long as these three are equal. Use it to compare two results, or to keep the identity of a row
+     * when you refresh a list:
      *
      * ```swift
      * let before = Set(old.map { $0.stableID })
