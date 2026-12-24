@@ -58,6 +58,9 @@ let sorted = interfaces.sorted { first, second in
 }
 ```
 
+This mixes IPv4 and IPv6 addresses, so filter by ``Interface/family`` first if you want to separate them. Several
+interfaces can have the same address, such as `fe80::1`. Compare the ``Interface/name`` as well if their order matters.
+
 If you need this order in many places, put it in an extension:
 
 ```swift
@@ -78,8 +81,8 @@ function like the one above is usually the better choice. If you do need `Compar
 - Use the same properties for `==` and `<`. For any two values, exactly one of `a == b`, `a < b` and `b < a` has to be
   true. Comparing ``Interface/id`` in `==` and ``Interface/address`` in `<` breaks this rule, because two instances with
   the same address have a different `id`.
-- Write the module names, as in `extension NetUtils.Interface: Swift.Comparable`. Otherwise Swift 6 warns about a
-  conformance of a type from one module to a protocol from another.
+- Write the module names, as in `extension NetUtils.Interface: Swift.Comparable`. Otherwise the Swift 6 compiler warns about
+  a conformance of a type from one module to a protocol from another.
 
 ### Use the Values in Another Task
 

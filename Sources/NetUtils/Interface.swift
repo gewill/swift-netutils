@@ -55,7 +55,7 @@ import Foundation
  */
 open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
     /**
-     * A value that is unique for every instance.
+     * A `UUID` that is unique for every instance.
      *
      * Two instances never have the same `id` when they are created, not even if they describe the same address of the same
      * interface. The values from two calls of ``allInterfaces()`` are therefore always different. Use ``stableID`` if you need
