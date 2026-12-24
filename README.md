@@ -3,16 +3,19 @@
 [![CI](https://github.com/gewill/swift-netutils/actions/workflows/ci.yml/badge.svg)](https://github.com/gewill/swift-netutils/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE.txt)
 
+> **This repository continues [svdo/swift-netutils][upstream], which is archived
+> and no longer updated.** The last release there is 4.2.1. Releases from 4.3.0
+> on are made here, with the same module name, API and MIT license. To move
+> over, replace the package URL with `https://github.com/gewill/swift-netutils`.
+
 Swift library that simplifies getting information about your network interfaces
 and their properties. It is a wrapper around the BSD API `getifaddrs`, to make
 it easy to use from Swift.
 
 ## About This Fork
 
-This is a maintained fork of [svdo/swift-netutils][upstream] by Stefan van den
-Oord. The original repository is archived; its last release is 4.2.1. This fork
-continues from there, under the same [MIT license](LICENSE.txt) and with the
-same module name and API.
+The library was written by Stefan van den Oord, and this fork starts from his
+4.2.1. His copyright and the [MIT license](LICENSE.txt) are kept as they are.
 
 Differences from upstream 4.2.1:
 
