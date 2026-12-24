@@ -1,0 +1,63 @@
+# Platform Differences
+
+Learn where Apple platforms and Linux behave differently, and which platforms are tested.
+
+## Overview
+
+The library uses the same system functions everywhere, but the systems do not report everything in the same way.
+
+### Supported Platforms
+
+| Platform | Minimum version | Checked for every change |
+|---|---|---|
+| macOS | 12 | Built and tested |
+| iOS | 15 | Built |
+| Mac Catalyst | 15 | Built |
+| tvOS | 15 | Built |
+| Linux with glibc | - | Built and tested with Swift 5.10 and 6.4 |
+
+The package manifest does not declare watchOS and visionOS, and they are not checked. Other platforms are not
+supported. The source code imports either Darwin or Glibc, so it does not compile without one of them.
+
+The package needs Swift 5.9 or later, and it builds in the Swift 5 language mode.
+
+### Names of an Interface on Linux
+
+On Linux, an IPv4 address can have a label, such as `eth0:1` for an address of `eth0`. The system reports the label
+instead of the interface name, and so does ``Interface/name``. Other addresses of the same interface have the name
+`eth0`. ``Interface/index`` is the same for all of them.
+
+The loopback interface is called `lo` on Linux and `lo0` on Apple platforms. Use ``Interface/isLoopback`` to recognize it.
+
+### Running Interfaces
+
+``Interface/isRunning`` is the flag `IFF_RUNNING`. Both systems describe it as "resources allocated", but it does not
+mean the same in practice:
+
+- On Linux, it follows the operational state of the interface. It is false if an interface is up but has no link.
+- On macOS, it is also true for interfaces without a link, which `ifconfig` lists as `status: inactive`.
+
+So do not use it to find out whether a cable is connected or Wi-Fi is joined.
+
+### Broadcast Addresses
+
+Linux allows an IPv4 address without a broadcast address on an interface that supports broadcast. The address itself is
+reported in that case, so ``Interface/broadcastAddress`` is equal to ``Interface/address``.
+
+Before version 4.4.0, this was the value for every IPv4 address on Linux, because of a mistake in the library.
+
+### The Same Address Twice
+
+On Linux, an interface can have the same IPv4 address twice with a different netmask. You get two instances that only
+differ in ``Interface/netmask`` and ``Interface/id``. Their ``Interface/stableID`` is equal.
+
+### Zones
+
+``Interface/address`` never contains a zone in the result of ``Interface/allInterfaces()``, on any platform. There is only
+a difference for an interface that you create yourself with an address like `fe80::1%en0`:
+
+- On Apple platforms, ``Interface/isLinkLocal`` is true. If the system has an interface with this name,
+  ``Interface/addressBytes`` contains its index in the third and fourth byte, which are zero in the address itself.
+- On Linux, the address is not accepted. ``Interface/isLinkLocal`` is false, and ``Interface/addressBytes`` is `nil`.
+
+To avoid this, create the interface with the address `fe80::1` and use ``Interface/scopedAddress``.
