@@ -21,19 +21,20 @@ class DocumentationExamplesTests: XCTestCase {
     }
 
     func testFilters() {
-        let usable = Interface.allInterfaces().filter { interface in
+        let candidates = Interface.allInterfaces().filter { interface in
             interface.isUp && interface.isRunning && !interface.isLoopback
         }
-        let tunnels = usable.filter { $0.isPointToPoint }
-        let others = usable.filter { !$0.isPointToPoint }
+        let pointToPoint = candidates.filter { $0.isPointToPoint }
+        let others = candidates.filter { !$0.isPointToPoint }
         let ipv4 = Interface.allInterfaces().filter { $0.family == .ipv4 }
 
-        XCTAssertEqual(tunnels.count + others.count, usable.count)
+        XCTAssertEqual(pointToPoint.count + others.count, candidates.count)
         XCTAssertFalse(ipv4.contains { $0.family == .ipv6 })
     }
 
     func testGrouping() {
-        let addressesByIndex = Dictionary(grouping: Interface.allInterfaces(), by: \.index)
+        let interfaces = Interface.allInterfaces().filter { $0.index != nil }
+        let addressesByIndex = Dictionary(grouping: interfaces, by: \.index)
 
         for (_, addresses) in addressesByIndex {
             XCTAssertEqual(Set(addresses.map { $0.isLoopback }).count, 1)
@@ -51,6 +52,7 @@ class DocumentationExamplesTests: XCTestCase {
         }
 
         XCTAssertEqual(sorted.map { $0.address }, ["192.0.2.9", "192.0.2.10"])
+        XCTAssertEqual(interfaces.sortedByAddress().map { $0.address }, ["192.0.2.9", "192.0.2.10"])
         XCTAssertLessThan("192.0.2.10", "192.0.2.9")
     }
 
@@ -83,11 +85,11 @@ class DocumentationExamplesTests: XCTestCase {
 
     // MARK: Testing
 
-    func firstUsableIPv4Address(in interfaces: [Interface] = Interface.allInterfaces()) -> String? {
-        return interfaces.first { interface in
-            interface.family == .ipv4 && interface.isUp && interface.isRunning
-                && !interface.isLoopback && !interface.isLinkLocal
-        }?.address
+    func firstIPv4Candidate(in interfaces: [Interface] = Interface.allInterfaces()) -> String? {
+        return interfaces
+            .filter { $0.family == .ipv4 && $0.isUp && $0.isRunning && !$0.isLoopback && !$0.isLinkLocal }
+            .compactMap { $0.address }
+            .first
     }
 
     func testCreatingInterfaces() {
@@ -97,8 +99,27 @@ class DocumentationExamplesTests: XCTestCase {
                                  running: false, up: false, loopback: false, multicastSupported: true,
                                  broadcastAddress: "198.51.100.255")
 
-        XCTAssertEqual(firstUsableIPv4Address(in: [disabled, wifi]), "192.0.2.10")
-        XCTAssertNil(firstUsableIPv4Address(in: [disabled]))
+        XCTAssertEqual(firstIPv4Candidate(in: [disabled, wifi]), "192.0.2.10")
+        XCTAssertNil(firstIPv4Candidate(in: [disabled]))
+    }
+
+    /// Each interface before the last one fails exactly one condition of the example.
+    func testCandidateChecksEveryCondition() {
+        func interface(_ address: String?, family: Interface.Family = .ipv4, running: Bool = true, up: Bool = true, loopback: Bool = false) -> Interface {
+            return Interface(name: "en0", family: family, address: address, netmask: nil, running: running, up: up,
+                             loopback: loopback, multicastSupported: true, broadcastAddress: nil)
+        }
+        let interfaces = [
+            interface(nil),
+            interface("2001:db8::1", family: .ipv6),
+            interface("192.0.2.1", running: false),
+            interface("192.0.2.2", up: false),
+            interface("127.0.0.1", loopback: true),
+            interface("169.254.0.1"),
+            interface("192.0.2.10"),
+        ]
+
+        XCTAssertEqual(firstIPv4Candidate(in: interfaces), "192.0.2.10")
     }
 
     func testValuesOfTestDummy() {
@@ -127,11 +148,12 @@ class DocumentationExamplesTests: XCTestCase {
 
         XCTAssertEqual(interface.scopedAddress, "fe80::1%en0")
         #if !os(Linux)
-        // inet_pton of Darwin puts the index of the interface in the address. The index of lo0 fits in one byte.
+        // inet_pton of Darwin puts the index of the interface in the third and fourth byte.
         let loopback = Interface.createTestDummy("lo0", family: .ipv6, address: "fe80::1%lo0", multicastSupported: true, broadcastAddress: nil)
-        let index = UInt8(truncatingIfNeeded: if_nametoindex("lo0"))
+        let index = if_nametoindex("lo0")
+        XCTAssertNotEqual(index, 0)
         XCTAssertTrue(loopback.isLinkLocal)
-        XCTAssertEqual(loopback.addressBytes ?? [], [0xFE, 0x80, 0, index] + [UInt8](repeating: 0, count: 11) + [1])
+        XCTAssertEqual(loopback.addressBytes ?? [], [0xFE, 0x80, UInt8(index >> 8 & 0xFF), UInt8(index & 0xFF)] + [UInt8](repeating: 0, count: 11) + [1])
         #else
         XCTAssertFalse(interface.isLinkLocal)
         XCTAssertNil(interface.addressBytes)
@@ -175,21 +197,41 @@ class DocumentationExamplesTests: XCTestCase {
             .refreshable { interfaces = Interface.allInterfaces() }
         }
     }
+
+    struct InterfaceRows: View {
+        let interfaces: [Interface]
+
+        var body: some View {
+            ForEach(interfaces, id: \.stableID) { interface in
+                Text(interface.scopedAddress ?? "-")
+            }
+        }
+    }
     #endif
 
     // MARK: Completeness
 
     func testEveryExampleIsCompiled() throws {
         let tests = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
-        let sources = tests.deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Sources/NetUtils")
-        let compiled = try text(ofFilesIn: tests, withExtension: "swift").map(normalized).joined(separator: "\n")
+        let package = tests.deletingLastPathComponent().deletingLastPathComponent()
+        let sources = package.appendingPathComponent("Sources/NetUtils")
+        let compiled = try text(ofFilesIn: tests, withExtension: "swift").map { normalized(withoutComments($0)) }
         let documentation = try text(ofFilesIn: sources, withExtension: "swift")
             + text(ofFilesIn: sources.appendingPathComponent("NetUtils.docc"), withExtension: "md")
+            + [String(contentsOf: package.appendingPathComponent("README.md"), encoding: .utf8)]
 
         var count = 0
-        for example in documentation.flatMap(swiftExamples) where !example.contains(".package(url:") {
+        for example in documentation.flatMap(swiftExamples) {
+            // Parts of a Package.swift file cannot be compiled here.
+            if example.hasPrefix("dependencies: [") || example.hasPrefix(".package(url:") { continue }
             count += 1
-            XCTAssertTrue(compiled.contains(example), "Not in a test file:\n\(example)")
+            let lines = example.components(separatedBy: "\n")
+            let imports = lines.filter { $0.hasPrefix("import ") }
+            let code = lines.filter { !$0.hasPrefix("import ") }.joined(separator: "\n")
+            let isCompiled = compiled.contains { file in
+                file.contains(code) && imports.allSatisfy(file.components(separatedBy: "\n").contains)
+            }
+            XCTAssertTrue(isCompiled, "Not in a test file:\n\(example)")
         }
         XCTAssertGreaterThan(count, 0)
     }
@@ -206,8 +248,9 @@ class DocumentationExamplesTests: XCTestCase {
         var lines: [String]?
         for line in text.components(separatedBy: "\n") {
             var content = line.trimmingCharacters(in: .whitespaces)
-            if content == "*" || content.hasPrefix("* ") { content = String(content.dropFirst(2)) }
-            content = content.trimmingCharacters(in: .whitespaces)
+            for marker in ["///", "*"] where content == marker || content.hasPrefix(marker + " ") {
+                content = content.dropFirst(marker.count).trimmingCharacters(in: .whitespaces)
+            }
             if content == "```swift" {
                 lines = []
             } else if content == "```" {
@@ -217,14 +260,34 @@ class DocumentationExamplesTests: XCTestCase {
                 lines?.append(content)
             }
         }
+        XCTAssertNil(lines, "A code block has no end")
         return examples
     }
 
-    /// Without indentation, empty lines and imports, which are different in a test file.
+    /// Leaves out lines that are a comment. A comment behind code stays, so an example with one has to be the same.
+    private func withoutComments(_ code: String) -> String {
+        var isInBlock = false
+        return code.components(separatedBy: "\n").filter { line in
+            let content = line.trimmingCharacters(in: .whitespaces)
+            if content.hasPrefix("/*") { isInBlock = true }
+            defer { if content.hasSuffix("*/") { isInBlock = false } }
+            return !isInBlock && !content.hasPrefix("//")
+        }.joined(separator: "\n")
+    }
+
+    /// Without indentation and empty lines, which are different in a test file.
     private func normalized(_ code: String) -> String {
         return code.components(separatedBy: "\n")
             .map { $0.trimmingCharacters(in: .whitespaces) }
-            .filter { !$0.isEmpty && !$0.hasPrefix("import ") }
+            .filter { !$0.isEmpty }
             .joined(separator: "\n")
+    }
+}
+
+extension Array where Element == Interface {
+    func sortedByAddress() -> [Interface] {
+        return sorted { first, second in
+            (first.addressBytes ?? []).lexicographicallyPrecedes(second.addressBytes ?? [])
+        }
     }
 }

@@ -131,4 +131,24 @@ class InterfacePropertiesTests: XCTestCase {
         XCTAssertEqual(description(running: true, up: true), "Interface name:en0 family:ipv4 ip:192.0.2.10 (up) (running)")
         XCTAssertEqual(description(running: false, up: false), "Interface name:en0 family:ipv4 ip:192.0.2.10 (down) (not running)")
     }
+
+    /// The example of the article about the platforms. It is here because only the library can set a destination address.
+    func testKeyOfRepeatedAddress() {
+        func key(netmask: String, destinationAddress: String?) -> [String] {
+            let interface = Interface(name: "tunl1", family: .ipv4, address: "192.0.2.10", netmask: netmask, running: true, up: true,
+                                      loopback: false, multicastSupported: false, broadcastAddress: nil,
+                                      pointToPoint: true, destinationAddress: destinationAddress, index: 7)
+            let key = [interface.stableID, interface.netmask ?? "-", interface.destinationAddress ?? "-"]
+            return key
+        }
+
+        let keys = [
+            key(netmask: "255.255.255.0", destinationAddress: nil),
+            key(netmask: "255.255.255.128", destinationAddress: nil),
+            key(netmask: "255.255.255.255", destinationAddress: "198.51.100.1"),
+            key(netmask: "255.255.255.255", destinationAddress: "198.51.100.2"),
+        ]
+        XCTAssertEqual(Set(keys).count, 4)
+        XCTAssertEqual(Set(keys.map { $0[0] }).count, 1)
+    }
 }
