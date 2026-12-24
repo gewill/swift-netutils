@@ -87,7 +87,7 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
     }
     
     /**
-     * Initialize a new Interface with the given properties.
+     * Initialize a new Interface with the given properties. It is not point-to-point and has no `index`.
      */
     public init(name:String, family:Family, address:String?, netmask:String?, running:Bool, up:Bool, loopback:Bool, multicastSupported:Bool, broadcastAddress:String?) {
         self.name = name
@@ -105,12 +105,11 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
     }
 
     /**
-     * Initialize a new Interface with the given properties, including the ones that were added in version 4.4.0.
-     * The other initializer creates an interface that is not point-to-point and has no `index`.
+     * Creates an interface with all properties.
      *
-     * - Parameter destinationAddress: Ignored if `pointToPoint` is false, such an interface has no other end.
+     * This is not public, because a second public initializer makes an existing `let make = Interface.init` ambiguous.
      */
-    public init(name:String, family:Family, address:String?, netmask:String?, running:Bool, up:Bool, loopback:Bool, multicastSupported:Bool, broadcastAddress:String?, pointToPoint:Bool, destinationAddress:String?, index:UInt32?) {
+    init(name:String, family:Family, address:String?, netmask:String?, running:Bool, up:Bool, loopback:Bool, multicastSupported:Bool, broadcastAddress:String?, pointToPoint:Bool, destinationAddress:String?, index:UInt32?) {
         self.name = name
         self.family = family
         self.address = address
@@ -121,7 +120,7 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
         self.multicastSupported = multicastSupported
         self.broadcastAddress = broadcastAddress
         self.pointToPoint = pointToPoint
-        self.destinationAddress = pointToPoint ? destinationAddress : nil
+        self.destinationAddress = destinationAddress
         self.index = index
     }
 
@@ -146,7 +145,7 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
             multicastSupported: ((flags & IFF_MULTICAST) == IFF_MULTICAST),
             broadcastAddress: broadcastValid ? Interface.extractAddress(broadcastOrDestinationAddress(data)) : nil,
             pointToPoint: pointToPoint,
-            destinationAddress: Interface.extractAddress(broadcastOrDestinationAddress(data)),
+            destinationAddress: pointToPoint ? Interface.extractAddress(broadcastOrDestinationAddress(data)) : nil,
             index: index == 0 ? nil : index)
     }
 
@@ -278,7 +277,7 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
      * with it as with the address itself, for example when you write it to a log.
      */
     open var stableID: String {
-        return "\(name)/\(family.toString())/\(address ?? "")"
+        return "\(name)/\(family.toString())" + (address.map { "/\($0)" } ?? "")
     }
 
     /// `IFF_RUNNING` flag of `ifaddrs->ifa_flags`.

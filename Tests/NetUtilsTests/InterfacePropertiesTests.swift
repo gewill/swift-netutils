@@ -1,5 +1,5 @@
 import XCTest
-import NetUtils
+@testable import NetUtils
 
 /// Tests the properties that are derived from the name, address and netmask, with interfaces made by hand.
 class InterfacePropertiesTests: XCTestCase {
@@ -92,6 +92,7 @@ class InterfacePropertiesTests: XCTestCase {
             interface(name: "en1", .ipv6, address: "fe80::1"),
             interface(.ipv6, address: "fe80::2"),
             interface(.ipv6, address: nil),
+            interface(.ipv6, address: ""),
             interface(.ipv4, address: nil),
             interface(.ipv4, address: "192.0.2.10"),
         ]
@@ -117,16 +118,6 @@ class InterfacePropertiesTests: XCTestCase {
         XCTAssertEqual(interface.destinationAddress, "198.51.100.2")
         XCTAssertEqual(interface.index, 7)
         XCTAssertEqual(interface.prefixLength, 32)
-    }
-
-    func testInitializerIgnoresDestinationWithoutPointToPoint() {
-        let interface = Interface(name: "en0", family: .ipv4, address: "192.0.2.10", netmask: "255.255.255.0",
-                                  running: true, up: true, loopback: false, multicastSupported: true,
-                                  broadcastAddress: "192.0.2.255", pointToPoint: false, destinationAddress: "192.0.2.2", index: 4)
-
-        XCTAssertFalse(interface.isPointToPoint)
-        XCTAssertNil(interface.destinationAddress)
-        XCTAssertEqual(interface.broadcastAddress, "192.0.2.255")
     }
 
     /// Subclasses call the initializer of 4.3.0, which they can only do as long as it is a designated one.

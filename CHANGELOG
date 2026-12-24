@@ -10,8 +10,6 @@ Version 4.4.0
     example `fe80::1%en0`. `address` still has no zone.
   - `stableID`, which is the same each time that `allInterfaces()` returns the
     same address of the same interface. `id` is still new for every instance.
-- Adds an initializer that also takes `pointToPoint`, `destinationAddress` and
-  `index`.
 - Fixes `broadcastAddress` on Linux. It was the address of the interface itself,
   also for IPv6, which has no broadcast.
 - Fixes a missing space before `(not running)` in `debugDescription`.

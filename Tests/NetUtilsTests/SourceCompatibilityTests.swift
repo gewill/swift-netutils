@@ -35,6 +35,14 @@ class SourceCompatibilityTests: XCTestCase {
         XCTAssertEqual(interface.description, "en0")
     }
 
+    /// Without a type or labels, this only compiles as long as clients see a single initializer.
+    func testUnappliedInitializer() {
+        let make = Interface.init
+        let interface = make("en0", .ipv4, "192.0.2.10", nil, true, true, false, true, nil)
+
+        XCTAssertEqual(interface.name, "en0")
+    }
+
     func testFamilies() {
         let families: [Interface.Family] = [.ipv4, .ipv6, .other]
 
