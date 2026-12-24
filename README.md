@@ -23,13 +23,16 @@ Differences from upstream 4.2.1:
   no address (`ifa_addr` is `NULL`); such an entry is skipped.
 - A failing `inet_ntop` gives an `Interface` without an address instead of a
   crash.
+- On Linux, `broadcastAddress` is the broadcast address. Upstream returns the
+  address of the interface itself.
+- `Interface` has more properties, see [Usage](#usage).
 - The package manifest uses Swift tools version 5.9 and declares its platforms:
   iOS 15, Mac Catalyst 15, macOS 12 and tvOS 15.
 - The code for Swift 3 and 4, the Xcode project, the generated documentation and
   the sample apps are gone. Swift Package Manager is the supported way to use
   the library; Carthage is not supported anymore.
 
-There are no changes to the public API or to the values it returns. See
+Nothing in the public API of 4.2.1 was changed or removed. See
 [CHANGELOG](CHANGELOG) for the details of every release.
 
 ## Installation
@@ -48,10 +51,6 @@ Then add the product `NetUtils` to your target and `import NetUtils`.
 The library is built and tested on iOS, tvOS, Mac Catalyst and macOS. The Linux
 support of upstream is kept and its tests run on every change, but it is not
 used by the maintainer of this fork.
-
-`NetUtils.podspec.json` is kept for projects that refer to this repository from
-a Podfile with `:git`. The fork does not publish to the CocoaPods trunk; the pod
-named `NetUtils` there is upstream 4.2.1.
 
 ## Usage
 
@@ -74,8 +73,30 @@ that has several addresses, for example one IPv4 address and a few IPv6
 addresses, is returned as several `Interface` instances. IPv6 addresses are
 returned without a zone, so `fe80::1` and not `fe80::1%en0`.
 
-`Interface` is `Identifiable`. It is neither `Equatable` nor `Comparable`, so
-that you can define the order that suits your app.
+Version 4.4.0 added these properties:
+
+| Property | Value |
+|---|---|
+| `isPointToPoint` | Whether the interface connects to one other end, like most VPN interfaces |
+| `destinationAddress` | The address of that other end, `nil` if there is none |
+| `index` | The number that the system uses for the interface, `nil` if there is no interface with this name |
+| `prefixLength` | The length of the `netmask`, for example 24 for `255.255.255.0`; `nil` if the netmask is missing or not contiguous |
+| `isLinkLocal` | Whether the address is in `169.254.0.0/16` or `fe80::/10` |
+| `scopedAddress` | The address, with a zone if it is an IPv6 link-local address: `fe80::1%en0` |
+| `stableID` | Identifies the combination of interface name, family and address |
+
+`Interface` is `Identifiable`. Its `id` is new for every instance, so it differs
+between two calls of `allInterfaces()`. Use `stableID` to recognize the same
+address of the same interface in both results:
+
+```swift
+ForEach(interfaces, id: \.stableID) { interface in
+    Text(interface.scopedAddress ?? "-")
+}
+```
+
+`Interface` is neither `Equatable` nor `Comparable`, so that you can define the
+order that suits your app.
 
 ## Background Info
 

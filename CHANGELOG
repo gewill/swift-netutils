@@ -1,3 +1,23 @@
+Version 4.4.0
+=============
+- Adds properties to `Interface`:
+  - `isPointToPoint` and `destinationAddress`, the address of the other end of
+    a point-to-point interface.
+  - `index`, the number that the system uses for the interface.
+  - `prefixLength`, computed from `netmask`.
+  - `isLinkLocal`, for `169.254.0.0/16` and `fe80::/10`.
+  - `scopedAddress`, which adds the zone to an IPv6 link-local address, for
+    example `fe80::1%en0`. `address` still has no zone.
+  - `stableID`, which is the same each time that `allInterfaces()` returns the
+    same address of the same interface. `id` is still new for every instance.
+- Adds an initializer that also takes `pointToPoint`, `destinationAddress` and
+  `index`.
+- Fixes `broadcastAddress` on Linux. It was the address of the interface itself.
+- Fixes a missing space before `(not running)` in `debugDescription`.
+- Adds the configuration to build the documentation on Swift Package Index.
+- The podspec is no longer provided.
+- No breaking changes.
+
 Version 4.3.0
 =============
 First release of the maintained fork at https://github.com/gewill/swift-netutils.

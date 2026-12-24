@@ -96,7 +96,6 @@ class IfaddrsParsingTests: XCTestCase {
         XCTAssertFalse(interfaces[1].supportsMulticast)
     }
 
-    #if !os(Linux)
     func testBroadcastAddressNeedsBroadcastFlag() {
         let fixture = IfaddrsFixture()
         fixture.add("en0", flags: [IFF_UP, IFF_BROADCAST], address: fixture.ipv4("192.0.2.10"),
@@ -112,6 +111,82 @@ class IfaddrsParsingTests: XCTestCase {
         XCTAssertEqual(interfaces.map { $0.netmask }, ["255.255.255.0", "255.255.255.255", "255.255.255.0"])
     }
 
+    func testIPv6EntryOfBroadcastInterfaceHasNoBroadcastAddress() {
+        let fixture = IfaddrsFixture()
+        fixture.add("en0", flags: [IFF_UP, IFF_BROADCAST], address: fixture.ipv6("2001:db8::1"),
+                    netmask: fixture.ipv6("ffff:ffff:ffff:ffff::"), destination: nil)
+
+        let interfaces = Interface.interfaces(in: fixture.list)
+
+        XCTAssertEqual(interfaces.map { $0.address }, ["2001:db8::1"])
+        XCTAssertEqual(interfaces.map { $0.broadcastAddress }, [nil])
+    }
+
+    func testDestinationAddressNeedsPointToPointFlag() {
+        let fixture = IfaddrsFixture()
+        fixture.add("utun0", flags: [IFF_UP, IFF_POINTOPOINT], address: fixture.ipv4("198.51.100.1"),
+                    destination: fixture.ipv4("198.51.100.2"))
+        fixture.add("utun0", flags: [IFF_UP, IFF_POINTOPOINT], address: fixture.ipv6("2001:db8::1"),
+                    destination: fixture.ipv6("2001:db8::2"))
+        fixture.add("utun1", flags: [IFF_UP, IFF_POINTOPOINT], address: fixture.ipv6("fe80::1"), destination: nil)
+        fixture.add("en0", flags: [IFF_UP, IFF_BROADCAST], address: fixture.ipv4("192.0.2.10"),
+                    destination: fixture.ipv4("192.0.2.255"))
+        // Darwin fills in ifa_dstaddr for the loopback interface, which has neither flag.
+        fixture.add("lo0", flags: [IFF_UP, IFF_LOOPBACK], address: fixture.ipv4("127.0.0.1"),
+                    destination: fixture.ipv4("127.0.0.1"))
+
+        let interfaces = Interface.interfaces(in: fixture.list)
+
+        XCTAssertEqual(interfaces.map { $0.isPointToPoint }, [true, true, true, false, false])
+        XCTAssertEqual(interfaces.map { $0.destinationAddress }, ["198.51.100.2", "2001:db8::2", nil, nil, nil])
+        XCTAssertEqual(interfaces.map { $0.broadcastAddress }, [nil, nil, nil, "192.0.2.255", nil])
+    }
+
+    func testIndexIsLookedUpByName() throws {
+        #if os(Linux)
+            let loopback = "lo"
+        #else
+            let loopback = "lo0"
+        #endif
+        let expected = if_nametoindex(loopback)
+        try XCTSkipIf(expected == 0, "this machine has no \(loopback)")
+        let fixture = IfaddrsFixture()
+        fixture.add(loopback, address: fixture.ipv4("127.0.0.1"))
+        fixture.add(loopback, address: fixture.ipv6("::1"))
+        fixture.add("nonexistent0", address: fixture.ipv4("192.0.2.10"))
+
+        XCTAssertEqual(Interface.interfaces(in: fixture.list).map { $0.index }, [expected, expected, nil])
+    }
+
+    func testPropertiesDerivedFromAddressAndNetmask() {
+        let fixture = IfaddrsFixture()
+        fixture.add("en0", address: fixture.ipv4("192.0.2.10"), netmask: fixture.ipv4("255.255.255.0"))
+        fixture.add("en0", address: fixture.ipv6("fe80::1", scopeID: 4), netmask: fixture.ipv6("ffff:ffff:ffff:ffff::"))
+        fixture.add("en0", address: fixture.ipv6("2001:db8::1"), netmask: nil)
+
+        let interfaces = Interface.interfaces(in: fixture.list)
+
+        XCTAssertEqual(interfaces.map { $0.prefixLength }, [24, 64, nil])
+        XCTAssertEqual(interfaces.map { $0.isLinkLocal }, [false, true, false])
+        XCTAssertEqual(interfaces.map { $0.address }, ["192.0.2.10", "fe80::1", "2001:db8::1"])
+        XCTAssertEqual(interfaces.map { $0.scopedAddress }, ["192.0.2.10", "fe80::1%en0", "2001:db8::1"])
+    }
+
+    func testStableIDIsTheSameForEveryRead() {
+        let fixture = IfaddrsFixture()
+        fixture.add("en0", address: fixture.ipv4("192.0.2.10"))
+        fixture.add("en0", address: fixture.ipv6("fe80::1"))
+        fixture.add("en1", address: fixture.ipv6("fe80::1"))
+
+        let first = Interface.interfaces(in: fixture.list)
+        let second = Interface.interfaces(in: fixture.list)
+
+        XCTAssertEqual(first.map { $0.stableID }, second.map { $0.stableID })
+        XCTAssertEqual(Set(first.map { $0.stableID }).count, 3)
+        XCTAssertTrue(Set(first.map { $0.id }).isDisjoint(with: second.map { $0.id }))
+    }
+
+    #if !os(Linux)
     func testIPv4NetmaskWithShortenedLength() {
         let fixture = IfaddrsFixture()
         for netmask in ["255.0.0.0", "255.255.0.0", "255.255.255.0", "255.255.255.252"] {
@@ -121,6 +196,7 @@ class IfaddrsParsingTests: XCTestCase {
         let interfaces = Interface.interfaces(in: fixture.list)
 
         XCTAssertEqual(interfaces.map { $0.netmask }, ["255.0.0.0", "255.255.0.0", "255.255.255.0", "255.255.255.252"])
+        XCTAssertEqual(interfaces.map { $0.prefixLength }, [8, 16, 24, 30])
     }
     #endif
 }

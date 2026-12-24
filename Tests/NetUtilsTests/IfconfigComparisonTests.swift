@@ -3,7 +3,7 @@ import XCTest
 import NetUtils
 
 /// Compares `Interface.allInterfaces()` with what `ifconfig` prints. `ifconfig` formats the kernel's answer with
-/// its own code, so agreement on netmasks and broadcast addresses does not depend on the parsing in this library.
+/// its own code, so agreement on netmasks, flags and other addresses does not depend on the parsing in this library.
 class IfconfigComparisonTests: XCTestCase {
 
     func testInterfacesMatchIfconfig() throws {
@@ -21,6 +21,9 @@ class IfconfigComparisonTests: XCTestCase {
         let netmask: String?
         let prefixLength: Int?
         let broadcast: String?
+        let index: UInt32?
+        let isPointToPoint: Bool
+        let destination: [UInt8]?
     }
 
     /// Describes every difference without the addresses involved, so that a failure can be shared as it is.
@@ -41,6 +44,19 @@ class IfconfigComparisonTests: XCTestCase {
                 differences.append("\(label): ifconfig has no such address")
                 continue
             }
+            if interface.index == nil || interface.index != row.index {
+                differences.append("\(label): index \(interface.index.map(String.init) ?? "nil"), ifconfig \(row.index.map(String.init) ?? "none")")
+            }
+            if interface.isPointToPoint != row.isPointToPoint {
+                differences.append("\(label): isPointToPoint \(interface.isPointToPoint), ifconfig \(row.isPointToPoint)")
+            }
+            let destination = interface.destinationAddress.flatMap { self.bytes(interface.family == .ipv4 ? AF_INET : AF_INET6, $0) }
+            if destination != row.destination {
+                differences.append("\(label): destination address differs from ifconfig")
+            }
+            if interface.prefixLength == nil || interface.prefixLength != row.prefixLength {
+                differences.append("\(label): prefix length \(interface.prefixLength.map(String.init) ?? "nil"), ifconfig \(row.prefixLength.map(String.init) ?? "none")")
+            }
             if interface.family == .ipv4 {
                 if interface.netmask != row.netmask {
                     differences.append("\(label): netmask \(interface.netmask ?? "nil"), ifconfig \(row.netmask ?? "none")")
@@ -50,10 +66,6 @@ class IfconfigComparisonTests: XCTestCase {
                 }
             }
             else {
-                let prefixLength = interface.netmask.flatMap { self.prefixLength(ofIPv6Netmask: $0) }
-                if prefixLength != row.prefixLength {
-                    differences.append("\(label): netmask \(interface.netmask ?? "nil"), ifconfig prefixlen \(row.prefixLength.map(String.init) ?? "none")")
-                }
                 if interface.broadcastAddress != nil {
                     differences.append("\(label): unexpected broadcast address")
                 }
@@ -65,7 +77,7 @@ class IfconfigComparisonTests: XCTestCase {
     private func ifconfigRows() throws -> [String: Row] {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/sbin/ifconfig")
-        process.arguments = ["-a"]
+        process.arguments = ["-av"] // -v adds the index
         let pipe = Pipe()
         process.standardOutput = pipe
         try process.run()
@@ -74,26 +86,35 @@ class IfconfigComparisonTests: XCTestCase {
 
         var rows: [String: Row] = [:]
         var name = ""
+        var index: UInt32?
+        var isPointToPoint = false
         for line in output.split(separator: "\n") {
             let words = line.split(whereSeparator: { $0 == " " || $0 == "\t" }).map(String.init)
             guard let first = words.first, let firstCharacter = line.first else { continue }
-            if firstCharacter != " " && firstCharacter != "\t" {
-                name = String(first.dropLast())
-                continue
-            }
             func word(after keyword: String) -> String? {
                 guard let index = words.firstIndex(of: keyword), index + 1 < words.count else { return nil }
                 return words[index + 1]
             }
+            if firstCharacter != " " && firstCharacter != "\t" {
+                name = String(first.dropLast())
+                index = word(after: "index").flatMap { UInt32($0) }
+                isPointToPoint = line.contains("POINTOPOINT")
+                continue
+            }
             guard words.count > 1 else { continue }
             if first == "inet", let bytes = self.bytes(AF_INET, words[1]) {
-                let netmask = word(after: "netmask").flatMap { UInt32($0.dropFirst(2), radix: 16) }.map {
+                let mask = word(after: "netmask").flatMap { UInt32($0.dropFirst(2), radix: 16) }
+                let netmask = mask.map {
                     "\($0 >> 24).\(($0 >> 16) & 0xFF).\(($0 >> 8) & 0xFF).\($0 & 0xFF)"
                 }
-                rows[key(name, bytes)] = Row(netmask: netmask, prefixLength: nil, broadcast: word(after: "broadcast"))
+                rows[key(name, bytes)] = Row(netmask: netmask, prefixLength: mask.map { (~$0).leadingZeroBitCount },
+                                             broadcast: word(after: "broadcast"), index: index, isPointToPoint: isPointToPoint,
+                                             destination: word(after: "-->").flatMap { self.bytes(AF_INET, $0) })
             }
             else if first == "inet6", let bytes = self.bytes(AF_INET6, String(words[1].prefix { $0 != "%" })) {
-                rows[key(name, bytes)] = Row(netmask: nil, prefixLength: word(after: "prefixlen").flatMap { Int($0) }, broadcast: nil)
+                rows[key(name, bytes)] = Row(netmask: nil, prefixLength: word(after: "prefixlen").flatMap { Int($0) }, broadcast: nil,
+                                             index: index, isPointToPoint: isPointToPoint,
+                                             destination: word(after: "-->").flatMap { self.bytes(AF_INET6, String($0.prefix { $0 != "%" })) })
             }
         }
         return rows
@@ -106,14 +127,6 @@ class IfconfigComparisonTests: XCTestCase {
     private func bytes(_ family: Int32, _ address: String) -> [UInt8]? {
         var bytes = [UInt8](repeating: 0, count: family == AF_INET ? 4 : 16)
         return inet_pton(family, address, &bytes) == 1 ? bytes : nil
-    }
-
-    /// The number of leading one bits, or nil for a netmask that is not a run of ones followed by zeros.
-    private func prefixLength(ofIPv6Netmask netmask: String) -> Int? {
-        guard let bytes = bytes(AF_INET6, netmask) else { return nil }
-        let bits = bytes.flatMap { byte in (0..<8).map { (byte >> (7 - $0)) & 1 } }
-        let prefixLength = bits.prefix { $0 == 1 }.count
-        return bits.dropFirst(prefixLength).contains(1) ? nil : prefixLength
     }
 }
 #endif
