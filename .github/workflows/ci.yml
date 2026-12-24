@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+    branches: [ "master" ]
+  pull_request:
+    branches: [ "master" ]
+
+permissions:
+  contents: read
+
+jobs:
+  apple:
+    name: Test on macOS, build for Apple platforms
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test
+        run: swift test
+      - name: Build for iOS, tvOS, Mac Catalyst and macOS
+        run: |
+          set -o pipefail
+          for destination in "generic/platform=iOS" "generic/platform=tvOS" "generic/platform=macOS,variant=Mac Catalyst" "generic/platform=macOS"; do
+            echo "::group::$destination"
+            xcodebuild build -scheme NetUtils -destination "$destination" -derivedDataPath .build/xcode CODE_SIGNING_ALLOWED=NO | tail -n 20
+            echo "::endgroup::"
+          done
+
+  linux:
+    name: Test on Linux
+    runs-on: ubuntu-latest
+    container: swift:5.10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test
+        run: swift test
