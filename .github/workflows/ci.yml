@@ -3,11 +3,19 @@ name: CI
 on:
   push:
     branches: [ "master" ]
+    # These files at the top level do not affect the build. Documentation under Sources does.
+    paths-ignore: [ "README.md", "CHANGELOG", "LICENSE.txt" ]
   pull_request:
     branches: [ "master" ]
+    paths-ignore: [ "README.md", "CHANGELOG", "LICENSE.txt" ]
 
 permissions:
   contents: read
+
+concurrency:
+  # A new commit to a pull request replaces its running checks. Every push to master keeps its own run.
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 
 jobs:
   apple:
