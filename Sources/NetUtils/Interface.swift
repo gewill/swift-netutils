@@ -107,6 +107,8 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
     /**
      * Initialize a new Interface with the given properties, including the ones that were added in version 4.4.0.
      * The other initializer creates an interface that is not point-to-point and has no `index`.
+     *
+     * - Parameter destinationAddress: Ignored if `pointToPoint` is false, such an interface has no other end.
      */
     public init(name:String, family:Family, address:String?, netmask:String?, running:Bool, up:Bool, loopback:Bool, multicastSupported:Bool, broadcastAddress:String?, pointToPoint:Bool, destinationAddress:String?, index:UInt32?) {
         self.name = name
@@ -119,7 +121,7 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
         self.multicastSupported = multicastSupported
         self.broadcastAddress = broadcastAddress
         self.pointToPoint = pointToPoint
-        self.destinationAddress = destinationAddress
+        self.destinationAddress = pointToPoint ? destinationAddress : nil
         self.index = index
     }
 
@@ -143,7 +145,7 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
             multicastSupported: ((flags & IFF_MULTICAST) == IFF_MULTICAST),
             broadcastAddress: broadcastValid ? Interface.extractAddress(broadcastOrDestinationAddress(data)) : nil,
             pointToPoint: pointToPoint,
-            destinationAddress: pointToPoint ? Interface.extractAddress(broadcastOrDestinationAddress(data)) : nil,
+            destinationAddress: Interface.extractAddress(broadcastOrDestinationAddress(data)),
             index: index == 0 ? nil : index)
     }
 
@@ -260,6 +262,7 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
      * zone, for example `fe80::1%en0`. Any other address is returned the same as `address`.
      */
     open var scopedAddress: String? {
+        // On Darwin, inet_pton accepts a zone, so an address that already has one can be link-local here.
         guard let address = address, family == .ipv6, isLinkLocal, !address.contains("%") else { return self.address }
         return "\(address)%\(name)"
     }
