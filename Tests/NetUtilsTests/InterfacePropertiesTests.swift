@@ -120,18 +120,6 @@ class InterfacePropertiesTests: XCTestCase {
         XCTAssertEqual(interface.prefixLength, 32)
     }
 
-    /// Subclasses call the initializer of 4.3.0, which they can only do as long as it is a designated one.
-    func testSubclassCanCallExistingInitializer() {
-        class Subclass: Interface {
-            init(address: String) {
-                super.init(name: "en0", family: .ipv4, address: address, netmask: nil, running: true, up: true,
-                           loopback: false, multicastSupported: true, broadcastAddress: nil)
-            }
-        }
-
-        XCTAssertEqual(Subclass(address: "192.0.2.10").address, "192.0.2.10")
-    }
-
     // MARK: debugDescription
 
     func testDebugDescription() {

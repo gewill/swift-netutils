@@ -2,8 +2,9 @@ import XCTest
 import NetUtils
 
 // Apps that use this library sort interfaces with a conformance they declare themselves, written like this one:
-// equality by `id`, order by `address`. If the library ever declared `Equatable`, `Hashable` or `Comparable`,
-// their conformance would be a redeclaration and they would stop compiling, and so would this file.
+// equality by `id`, order by `address`. If the library ever declared `Equatable` or `Comparable`, this would still
+// compile, but generic code like `sorted()` would use the library's implementation instead of the one below.
+// `testClientDeclaredOrdering` fails in that case, unless the library happens to give the same results.
 extension NetUtils.Interface: Swift.Comparable {
     public static func == (lhs: NetUtils.Interface, rhs: NetUtils.Interface) -> Bool {
         return lhs.id == rhs.id
@@ -41,6 +42,47 @@ class SourceCompatibilityTests: XCTestCase {
         let interface = make("en0", .ipv4, "192.0.2.10", nil, true, true, false, true, nil)
 
         XCTAssertEqual(interface.name, "en0")
+    }
+
+    /// Subclasses call the initializer of 4.3.0, which they can only do as long as it is a designated one.
+    func testSubclassCanCallExistingInitializer() {
+        class Subclass: Interface {
+            init(address: String) {
+                super.init(name: "en0", family: .ipv4, address: address, netmask: nil, running: true, up: true,
+                           loopback: false, multicastSupported: true, broadcastAddress: nil)
+            }
+        }
+
+        XCTAssertEqual(Subclass(address: "192.0.2.10").address, "192.0.2.10")
+    }
+
+    func testPropertiesAddedIn440() {
+        let interface = Interface(name: "en0", family: .ipv6, address: "fe80::1", netmask: "ffff:ffff:ffff:ffff::",
+                                  running: true, up: true, loopback: false, multicastSupported: true,
+                                  broadcastAddress: nil)
+        let index: UInt32? = interface.index
+        let destinationAddress: String? = interface.destinationAddress
+        let prefixLength: Int? = interface.prefixLength
+        let scopedAddress: String? = interface.scopedAddress
+
+        XCTAssertNil(index)
+        XCTAssertNil(destinationAddress)
+        XCTAssertFalse(interface.isPointToPoint)
+        XCTAssertEqual(prefixLength, 64)
+        XCTAssertTrue(interface.isLinkLocal)
+        XCTAssertEqual(scopedAddress, "fe80::1%en0")
+        XCTAssertEqual(interface.stableID, "en0/IPv6/fe80::1")
+    }
+
+    /// Clients decide about these conformances themselves.
+    func testInterfaceIsNeitherHashableNorSendable() {
+        func isSendable<T>(_ type: T.Type) -> Bool { return false }
+        func isSendable<T: Sendable>(_ type: T.Type) -> Bool { return true }
+        let interface: Any = Interface.createTestDummy("en0", family: .ipv4, address: "192.0.2.10", multicastSupported: true, broadcastAddress: nil)
+
+        XCTAssertFalse(interface is any Hashable)
+        XCTAssertTrue(isSendable(String.self))
+        XCTAssertFalse(isSendable(Interface.self))
     }
 
     func testFamilies() {
