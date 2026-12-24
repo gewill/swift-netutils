@@ -19,12 +19,13 @@ import Foundation
  * This class represents a network interface in your system. For example, `en0` with a certain IP address.
  * It is a wrapper around the `getifaddrs` system call.
  *
- * Typical use of this class is to first call `Interface.allInterfaces()` and then use the properties of the interface(s) that you need.
- *
- * - See: `/usr/include/ifaddrs.h`
+ * Typical use of this class is to first call ``allInterfaces()`` and then use the properties of the interface(s) that you need.
  */
 open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
+    /// New for every instance, so it differs between two calls of ``allInterfaces()``. Use ``stableID`` to recognize
+    /// the same address of the same interface.
     public var id = UUID()
+
     /// The network interface family (IPv4 or IPv6).
     public enum Family : Int {
         /// IPv4.
@@ -244,7 +245,7 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
      * Whether `address` is only valid on the link that the interface is connected to: an IPv4 address in
      * `169.254.0.0/16` or an IPv6 address in `fe80::/10`.
      *
-     * To connect to an IPv6 link-local address you also need to know the interface, see `scopedAddress`.
+     * To connect to an IPv6 link-local address you also need to know the interface, see ``scopedAddress``.
      */
     open var isLinkLocal: Bool {
         guard let address = address, let bytes = Interface.bytes(of: address, family: family) else { return false }
@@ -269,8 +270,8 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
     }
 
     /**
-     * Identifies this combination of interface name, address family and address. In contrast to `id`, which is new
-     * for every instance, it is the same each time that `allInterfaces()` returns the same address of the same
+     * Identifies this combination of interface name, address family and address. In contrast to ``id``, which is new
+     * for every instance, it is the same each time that ``allInterfaces()`` returns the same address of the same
      * interface. Use it to compare two results, or to keep the identity of a list row when you refresh the list.
      *
      * Treat the value as opaque: only compare it, do not take it apart. It contains the address, so be as careful
