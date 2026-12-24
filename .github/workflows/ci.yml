@@ -20,9 +20,7 @@ concurrency:
 jobs:
   apple:
     name: Test on macOS, build for Apple platforms
-    # The arm64 macOS runners are often unavailable and GitHub cancels the job after 15 minutes. That fails the run
-    # even with "continue-on-error" and a passing fallback job. This Intel image has the same macOS and Xcode.
-    runs-on: macos-26-intel
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v7
       - name: Test
