@@ -21,7 +21,15 @@ jobs:
   apple:
     name: Test on macOS, build for Apple platforms
     runs-on: macos-latest
-    steps:
+    # GitHub cancels a job that gets no runner within 15 minutes. "apple-result" decides whether the run passes.
+    continue-on-error: true
+    outputs:
+      started: ${{ steps.started.outputs.value }}
+      passed: ${{ steps.passed.outputs.value }}
+    steps: &apple-steps
+      - name: Record that a runner picked up the job
+        id: started
+        run: echo "value=true" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v7
       - name: Test
         run: swift test
@@ -33,6 +41,37 @@ jobs:
             xcodebuild build -scheme NetUtils -destination "$destination" -derivedDataPath .build/xcode CODE_SIGNING_ALLOWED=NO | tail -n 20
             echo "::endgroup::"
           done
+      - name: Record that every step passed
+        id: passed
+        run: echo "value=true" >> "$GITHUB_OUTPUT"
+
+  apple-intel:
+    name: Test on macOS, build for Apple platforms (Intel fallback)
+    needs: apple
+    # Only when no arm64 runner picked up the job. A failure on arm64 must not get a second chance here.
+    if: ${{ !cancelled() && needs.apple.outputs.started != 'true' }}
+    runs-on: macos-26-intel
+    steps: *apple-steps
+
+  apple-result:
+    name: Result for Apple platforms
+    needs: [ apple, apple-intel ]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require a passing run on macOS
+        env:
+          ARM64_PASSED: ${{ needs.apple.outputs.passed }}
+          INTEL_RESULT: ${{ needs.apple-intel.result }}
+        run: |
+          if [ "$ARM64_PASSED" = "true" ]; then
+            echo "Passed on arm64."
+          elif [ "$INTEL_RESULT" = "success" ]; then
+            echo "::notice::No arm64 macOS runner picked up the job. The same steps passed on Intel."
+          else
+            echo "::error::The macOS steps did not pass (Intel fallback: $INTEL_RESULT)."
+            exit 1
+          fi
 
   linux:
     name: Test on Linux (Swift ${{ matrix.swift }})
