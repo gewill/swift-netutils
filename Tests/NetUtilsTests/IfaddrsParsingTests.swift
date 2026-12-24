@@ -96,7 +96,6 @@ class IfaddrsParsingTests: XCTestCase {
         XCTAssertFalse(interfaces[1].supportsMulticast)
     }
 
-    #if !os(Linux)
     func testBroadcastAddressNeedsBroadcastFlag() {
         let fixture = IfaddrsFixture()
         fixture.add("en0", flags: [IFF_UP, IFF_BROADCAST], address: fixture.ipv4("192.0.2.10"),
@@ -112,6 +111,18 @@ class IfaddrsParsingTests: XCTestCase {
         XCTAssertEqual(interfaces.map { $0.netmask }, ["255.255.255.0", "255.255.255.255", "255.255.255.0"])
     }
 
+    func testIPv6EntryOfBroadcastInterfaceHasNoBroadcastAddress() {
+        let fixture = IfaddrsFixture()
+        fixture.add("en0", flags: [IFF_UP, IFF_BROADCAST], address: fixture.ipv6("2001:db8::1"),
+                    netmask: fixture.ipv6("ffff:ffff:ffff:ffff::"), destination: nil)
+
+        let interfaces = Interface.interfaces(in: fixture.list)
+
+        XCTAssertEqual(interfaces.map { $0.address }, ["2001:db8::1"])
+        XCTAssertEqual(interfaces.map { $0.broadcastAddress }, [nil])
+    }
+
+    #if !os(Linux)
     func testIPv4NetmaskWithShortenedLength() {
         let fixture = IfaddrsFixture()
         for netmask in ["255.0.0.0", "255.255.0.0", "255.255.255.0", "255.255.255.252"] {
