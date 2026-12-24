@@ -2,6 +2,8 @@
 
 [![CI](https://github.com/gewill/swift-netutils/actions/workflows/ci.yml/badge.svg)](https://github.com/gewill/swift-netutils/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE.txt)
+[![Swift versions](https://img.shields.io/endpoint?url=https%3A%2F%2Fswiftpackageindex.com%2Fapi%2Fpackages%2Fgewill%2Fswift-netutils%2Fbadge%3Ftype%3Dswift-versions)](https://swiftpackageindex.com/gewill/swift-netutils)
+[![Platforms](https://img.shields.io/endpoint?url=https%3A%2F%2Fswiftpackageindex.com%2Fapi%2Fpackages%2Fgewill%2Fswift-netutils%2Fbadge%3Ftype%3Dplatforms)](https://swiftpackageindex.com/gewill/swift-netutils)
 
 > **This repository continues [svdo/swift-netutils][upstream], which is archived
 > and no longer updated.** The last release there is 4.2.1. Releases from 4.3.0
