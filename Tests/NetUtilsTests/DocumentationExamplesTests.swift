@@ -110,7 +110,7 @@ class DocumentationExamplesTests: XCTestCase {
         XCTAssertNil(firstIPv4Candidate(in: [disabled]))
     }
 
-    /// Each interface before the last one fails exactly one condition of the example.
+    /// Each interface before the last one has exactly one reason why the example does not return its address.
     func testCandidateChecksEveryCondition() {
         func interface(_ address: String?, family: Interface.Family = .ipv4, running: Bool = true, up: Bool = true, loopback: Bool = false) -> Interface {
             return Interface(name: "en0", family: family, address: address, netmask: nil, running: running, up: up,
