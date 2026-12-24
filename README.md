@@ -50,9 +50,9 @@ dependencies: [
 
 Then add the product `NetUtils` to your target and `import NetUtils`.
 
-The library is built and tested on iOS, tvOS, Mac Catalyst and macOS. The Linux
-support of upstream is kept and its tests run on every change, but it is not
-used by the maintainer of this fork.
+The library is built for iOS, tvOS, Mac Catalyst and macOS, and its tests run on
+macOS and Linux on every change. The Linux support comes from upstream and is
+not used by the maintainer of this fork.
 
 ## Usage
 
