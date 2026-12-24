@@ -3,18 +3,26 @@ name: CI
 on:
   push:
     branches: [ "master" ]
+    # These files at the top level do not affect the build. Documentation under Sources does.
+    paths-ignore: [ "README.md", "CHANGELOG", "LICENSE.txt" ]
   pull_request:
     branches: [ "master" ]
+    paths-ignore: [ "README.md", "CHANGELOG", "LICENSE.txt" ]
 
 permissions:
   contents: read
+
+concurrency:
+  # A new commit to a pull request replaces its running checks. Every push to master keeps its own run.
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 
 jobs:
   apple:
     name: Test on macOS, build for Apple platforms
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Test
         run: swift test
       - name: Build for iOS, tvOS, Mac Catalyst and macOS
@@ -35,7 +43,7 @@ jobs:
         swift: [ "5.10", "6.4" ]
     container: swift:${{ matrix.swift }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Test
         run: swift test
 
@@ -46,6 +54,6 @@ jobs:
     # The package declares the Swift 5 language mode. This shows what would have to change, it does not block.
     continue-on-error: true
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Build
         run: swift build --build-tests -Xswiftc -swift-version -Xswiftc 6
