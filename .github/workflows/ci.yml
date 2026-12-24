@@ -27,10 +27,25 @@ jobs:
           done
 
   linux:
-    name: Test on Linux
+    name: Test on Linux (Swift ${{ matrix.swift }})
     runs-on: ubuntu-latest
-    container: swift:5.10
+    strategy:
+      fail-fast: false
+      matrix:
+        swift: [ "5.10", "6.4" ]
+    container: swift:${{ matrix.swift }}
     steps:
       - uses: actions/checkout@v4
       - name: Test
         run: swift test
+
+  swift6:
+    name: Build in Swift 6 language mode (informational)
+    runs-on: ubuntu-latest
+    container: swift:6.4
+    # The package declares the Swift 5 language mode. This shows what would have to change, it does not block.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: swift build --build-tests -Xswiftc -swift-version -Xswiftc 6
