@@ -44,7 +44,7 @@ class DocumentationExamplesTests: XCTestCase {
         XCTAssertFalse(addressesByIndex.isEmpty)
         XCTAssertEqual(addressesByIndex.values.reduce(0) { $0 + $1.count }, interfaces.count)
         for (index, addresses) in addressesByIndex {
-            for interface in addresses { XCTAssertEqual(if_nametoindex(interface.name), index) }
+            for interface in addresses { XCTAssertEqual(interface.index, index) }
         }
     }
 
@@ -110,7 +110,7 @@ class DocumentationExamplesTests: XCTestCase {
         XCTAssertNil(firstIPv4Candidate(in: [disabled]))
     }
 
-    /// Each interface before the last one fails exactly one condition of the example.
+    /// Each interface before the last one has exactly one reason why the example does not return its address.
     func testCandidateChecksEveryCondition() {
         func interface(_ address: String?, family: Interface.Family = .ipv4, running: Bool = true, up: Bool = true, loopback: Bool = false) -> Interface {
             return Interface(name: "en0", family: family, address: address, netmask: nil, running: running, up: up,
@@ -276,21 +276,50 @@ class DocumentationExamplesTests: XCTestCase {
         return examples
     }
 
-    /// Leaves out lines that are a comment, and code that is disabled with `#if false`. A comment behind code stays, so an
-    /// example with one has to be the same. Code for one platform is not left out: it is compiled in the tests there.
+    /// Leaves out comments, and code inside `#if`, which may not be compiled. The only condition that counts as compiled is
+    /// `canImport(SwiftUI)`, which is true in the tests on macOS. A line comment behind code stays, so an example with one
+    /// has to be the same.
     private func withoutComments(_ code: String) -> String {
-        var isInBlock = false
-        var disabledDepth = 0
-        return code.components(separatedBy: "\n").filter { line in
+        var conditions: [Bool] = []
+        return withoutBlockComments(code).components(separatedBy: "\n").filter { line in
             let content = line.trimmingCharacters(in: .whitespaces)
-            if content == "#if false" || (disabledDepth > 0 && content.hasPrefix("#if ")) { disabledDepth += 1 }
-            if disabledDepth > 0 {
-                if content.hasPrefix("#endif") { disabledDepth -= 1 }
-                return false
+            if content.hasPrefix("#if") {
+                conditions.append(content == "#if canImport(SwiftUI)")
+            } else if content.hasPrefix("#else") {
+                conditions[conditions.count - 1] = false
+            } else if content.hasPrefix("#endif") {
+                conditions.removeLast()
             }
-            if content.hasPrefix("/*") { isInBlock = true }
-            defer { if content.hasSuffix("*/") { isInBlock = false } }
-            return !isInBlock && !content.hasPrefix("//")
+            return !conditions.contains(false) && !content.hasPrefix("//")
+        }.joined(separator: "\n")
+    }
+
+    /// Block comments can start and end in the middle of a line, and they can be nested.
+    private func withoutBlockComments(_ code: String) -> String {
+        var depth = 0
+        return code.components(separatedBy: "\n").map { line in
+            var result = ""
+            var rest = Substring(line)
+            var isInString = false
+            while let character = rest.first {
+                if depth == 0 && !isInString && rest.hasPrefix("//") {
+                    return result + rest
+                } else if !isInString && rest.hasPrefix("/*") {
+                    depth += 1
+                    rest = rest.dropFirst(2)
+                } else if depth > 0 {
+                    let isEnd = rest.hasPrefix("*/")
+                    if isEnd { depth -= 1 }
+                    rest = rest.dropFirst(isEnd ? 2 : 1)
+                } else {
+                    // The character after a backslash belongs to it, so an escaped quote does not end a string.
+                    let length = character == "\\" ? 2 : 1
+                    if character == "\"" { isInString.toggle() }
+                    result += rest.prefix(length)
+                    rest = rest.dropFirst(length)
+                }
+            }
+            return result
         }.joined(separator: "\n")
     }
 

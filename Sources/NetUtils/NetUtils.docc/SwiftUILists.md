@@ -43,8 +43,9 @@ let added = new.filter { !before.contains($0.stableID) }
 The value only covers the name, family and address. An interface that goes down but keeps its address has the same
 value, so compare ``Interface/isUp`` and the other properties yourself if you need to know that.
 
-On Linux, this example misses an entry that has the same address as an earlier one with another netmask or another other
-end. <doc:PlatformDifferences> has a key that covers these cases.
+On Linux, this example misses an entry if the interface already had the same address with a different netmask or a
+different other end. It also reports an address as added if only its label changed, because the label is part of the name.
+See <doc:PlatformDifferences>.
 
 ### Sort the Interfaces
 
@@ -56,6 +57,9 @@ let sorted = interfaces.sorted { first, second in
     (first.addressBytes ?? []).lexicographicallyPrecedes(second.addressBytes ?? [])
 }
 ```
+
+This mixes IPv4 and IPv6 addresses, so filter by ``Interface/family`` first if you want to separate them. Several
+interfaces can have the same address, such as `fe80::1`. Compare the ``Interface/name`` as well if their order matters.
 
 If you need this order in many places, put it in an extension:
 
@@ -77,8 +81,8 @@ function like the one above is usually the better choice. If you do need `Compar
 - Use the same properties for `==` and `<`. For any two values, exactly one of `a == b`, `a < b` and `b < a` has to be
   true. Comparing ``Interface/id`` in `==` and ``Interface/address`` in `<` breaks this rule, because two instances with
   the same address have a different `id`.
-- Write the module names, as in `extension NetUtils.Interface: Swift.Comparable`. Otherwise Swift 6 warns about a
-  conformance of a type from one module to a protocol from another.
+- Write the module names, as in `extension NetUtils.Interface: Swift.Comparable`. Otherwise the Swift 6 compiler warns about
+  a conformance of a type from one module to a protocol from another.
 
 ### Use the Values in Another Task
 

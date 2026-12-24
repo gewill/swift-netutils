@@ -55,7 +55,7 @@ import Foundation
  */
 open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
     /**
-     * A value that is unique for every instance.
+     * A `UUID` that is unique for every instance.
      *
      * Two instances never have the same `id` when they are created, not even if they describe the same address of the same
      * interface. The values from two calls of ``allInterfaces()`` are therefore always different. Use ``stableID`` if you need
@@ -439,11 +439,11 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
     }
 
     /**
-     * A value that stays the same for the same address of the same interface.
+     * A value that is the same for every instance with the same name, family and address.
      *
      * It is computed from ``name``, ``family`` and ``address``. In contrast to ``id``, it is equal in two results of
-     * ``allInterfaces()`` if the interface still has the address. Use it to compare two results, or to keep the identity of a
-     * row when you refresh a list:
+     * ``allInterfaces()`` as long as these three are equal. Use it to compare two results, or to keep the identity of a row
+     * when you refresh a list:
      *
      * ```swift
      * let before = Set(old.map { $0.stableID })
@@ -621,8 +621,9 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
     /**
      * The number that the system uses for the interface.
      *
-     * All addresses of an interface have the same index, so you can use it to find the ones that belong together. Leave out
-     * the instances without an index, because they can be of different interfaces:
+     * All addresses of an interface have the same index, unless it is nil for some of them because the lookup failed. So you
+     * can use it to find the ones that belong together. Leave out the instances without an index, because they can be of
+     * different interfaces:
      *
      * ```swift
      * let interfaces = Interface.allInterfaces().filter { $0.index != nil }

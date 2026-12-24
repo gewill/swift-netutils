@@ -36,7 +36,9 @@ No public API of 4.2.1 was removed or has a different signature. These results a
 | 4.4.0 | ``Interface/broadcastAddress`` on Linux | The address of the interface | The broadcast address, `nil` for IPv6; see <doc:PlatformDifferences> if none is configured |
 | 4.4.0 | ``Interface/debugDescription`` of an interface that is not running | No space before `(not running)` | A space |
 
-If your code works around one of these problems, you can remove the workaround.
+If your code works around one of these problems, you can remove the workaround, with one exception. On Linux,
+``Interface/broadcastAddress`` is still equal to ``Interface/address`` if no broadcast address is configured. Keep the code
+that compares the two.
 
 ### What Is New
 

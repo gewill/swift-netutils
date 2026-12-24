@@ -190,6 +190,23 @@ class IfaddrsParsingTests: XCTestCase {
         XCTAssertTrue(Set(first.map { $0.id }).isDisjoint(with: second.map { $0.id }))
     }
 
+    #if os(Linux)
+    /// An IPv4 address can have a label, which `getifaddrs` reports as the name.
+    func testIndexOfAddressWithLabel() throws {
+        let expected = if_nametoindex("lo")
+        try XCTSkipIf(expected == 0, "this machine has no lo")
+        let fixture = IfaddrsFixture()
+        fixture.add("lo", address: fixture.ipv4("127.0.0.1"))
+        fixture.add("lo:x", address: fixture.ipv4("127.0.0.1"))
+
+        let interfaces = Interface.interfaces(in: fixture.list)
+
+        XCTAssertEqual(interfaces.map { $0.name }, ["lo", "lo:x"])
+        XCTAssertEqual(interfaces.map { $0.index }, [expected, expected])
+        XCTAssertNotEqual(interfaces[0].stableID, interfaces[1].stableID)
+    }
+    #endif
+
     #if !os(Linux)
     func testIPv4NetmaskWithShortenedLength() {
         let fixture = IfaddrsFixture()

@@ -19,12 +19,12 @@ class NetUtilsTests: XCTestCase {
     }
 
     func testCreateDummyInterface() {
-        let i = Interface.createTestDummy("dummyInterface", family: .ipv4, address: "1.2.3.4", multicastSupported: false, broadcastAddress: "5.6.7.8")
+        let i = Interface.createTestDummy("dummyInterface", family: .ipv4, address: "192.0.2.10", multicastSupported: false, broadcastAddress: "192.0.2.255")
         XCTAssertEqual(i.name, "dummyInterface")
         XCTAssertEqual(i.family, Interface.Family.ipv4)
-        XCTAssertEqual(i.address, "1.2.3.4")
+        XCTAssertEqual(i.address, "192.0.2.10")
         XCTAssertFalse(i.supportsMulticast)
-        XCTAssertEqual(i.broadcastAddress, "5.6.7.8")
+        XCTAssertEqual(i.broadcastAddress, "192.0.2.255")
     }
     
     func testInet4AddressAsByteArray() {

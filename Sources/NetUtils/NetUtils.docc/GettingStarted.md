@@ -63,8 +63,8 @@ The result does not change when the network does, and the library does not notif
 ``Interface/allInterfaces()`` again when you need the current state, for example when your app becomes active or when the
 user refreshes a list.
 
-On Apple platforms, `NWPathMonitor` of the Network framework is a way to find out when to do that. It monitors the network
-path and not the addresses, so do not expect that it reports every change of an address.
+On Apple platforms, you can for example use `NWPathMonitor` of the Network framework to find out when to do that. It
+monitors the network path and not the addresses, so do not expect that it reports every change of an address.
 
 ### Handle an Empty Result
 
