@@ -5,6 +5,7 @@ Unreleased
 - Adds articles to the documentation: getting started, choosing an address,
   SwiftUI lists, testing, platform differences, and migrating from upstream.
 - Corrects the note about name clashes for version 4.4.0 below.
+- README is reorganized, and there is a Chinese translation in README.zh-CN.md.
 - No changes to the code of the library.
 
 Version 4.4.0

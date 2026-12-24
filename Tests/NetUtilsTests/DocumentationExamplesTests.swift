@@ -218,7 +218,7 @@ class DocumentationExamplesTests: XCTestCase {
         let compiled = try text(ofFilesIn: tests, withExtension: "swift").map { normalized(withoutComments($0)) }
         let documentation = try text(ofFilesIn: sources, withExtension: "swift")
             + text(ofFilesIn: sources.appendingPathComponent("NetUtils.docc"), withExtension: "md")
-            + [String(contentsOf: package.appendingPathComponent("README.md"), encoding: .utf8)]
+            + text(ofFilesIn: package, withExtension: "md")
 
         var count = 0
         for example in documentation.flatMap(swiftExamples) {

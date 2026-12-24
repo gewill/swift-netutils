@@ -1,5 +1,7 @@
 # NetUtils for Swift
 
+English | [简体中文](README.zh-CN.md)
+
 [![CI](https://github.com/gewill/swift-netutils/actions/workflows/ci.yml/badge.svg)](https://github.com/gewill/swift-netutils/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE.txt)
 [![Swift versions](https://img.shields.io/endpoint?url=https%3A%2F%2Fswiftpackageindex.com%2Fapi%2Fpackages%2Fgewill%2Fswift-netutils%2Fbadge%3Ftype%3Dswift-versions)](https://swiftpackageindex.com/gewill/swift-netutils)
@@ -125,7 +127,7 @@ let sorted = interfaces.sorted { first, second in
 | `isUp` | Whether the interface is enabled |
 | `isRunning` | Whether its resources are allocated. This does not mean that it is connected |
 | `isLoopback` | Whether it only reaches the device itself |
-| `isPointToPoint` | Whether it connects to exactly one other end, like a tunnel |
+| `isPointToPoint` | Whether it is a point-to-point interface, like a tunnel |
 | `supportsMulticast` | Whether it supports multicast |
 | **Address** | |
 | `family` | `.ipv4` or `.ipv6` |
