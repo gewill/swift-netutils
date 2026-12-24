@@ -1,16 +1,16 @@
 import XCTest
 import NetUtils
 
-// Apps that use this library sort interfaces with a conformance they declare themselves. If the library ever
-// declared `Equatable` or `Comparable`, their conformance would be a redeclaration and they would stop
-// compiling, and so would this file.
+// Apps that use this library sort interfaces with a conformance they declare themselves, written like this one:
+// equality by `id`, order by `address`. If the library ever declared `Equatable`, `Hashable` or `Comparable`,
+// their conformance would be a redeclaration and they would stop compiling, and so would this file.
 extension NetUtils.Interface: Swift.Comparable {
     public static func == (lhs: NetUtils.Interface, rhs: NetUtils.Interface) -> Bool {
-        return lhs.name == rhs.name && lhs.address == rhs.address
+        return lhs.id == rhs.id
     }
 
     public static func < (lhs: NetUtils.Interface, rhs: NetUtils.Interface) -> Bool {
-        return (lhs.name, lhs.address ?? "") < (rhs.name, rhs.address ?? "")
+        return lhs.address ?? "" < rhs.address ?? ""
     }
 }
 
@@ -59,6 +59,8 @@ class SourceCompatibilityTests: XCTestCase {
         ]
 
         XCTAssertEqual(interfaces.sorted().map { $0.name }, ["en0", "en1"])
+        XCTAssertEqual(interfaces[0], interfaces[0])
+        XCTAssertNotEqual(interfaces[0], interfaces[1])
     }
 
     func testAllInterfacesReturnsSupportedFamiliesOnly() {
