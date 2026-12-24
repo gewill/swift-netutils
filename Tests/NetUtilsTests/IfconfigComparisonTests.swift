@@ -54,7 +54,7 @@ class IfconfigComparisonTests: XCTestCase {
             if destination != row.destination || (destination == nil) != (interface.destinationAddress == nil) {
                 differences.append("\(label): destination address differs from ifconfig")
             }
-            if interface.prefixLength == nil || interface.prefixLength != row.prefixLength {
+            if interface.prefixLength != row.prefixLength {
                 differences.append("\(label): prefix length \(interface.prefixLength.map(String.init) ?? "nil"), ifconfig \(row.prefixLength.map(String.init) ?? "none")")
             }
             if interface.family == .ipv4 {
@@ -107,7 +107,9 @@ class IfconfigComparisonTests: XCTestCase {
                 let netmask = mask.map {
                     "\($0 >> 24).\(($0 >> 16) & 0xFF).\(($0 >> 8) & 0xFF).\($0 & 0xFF)"
                 }
-                rows[key(name, bytes)] = Row(netmask: netmask, prefixLength: mask.map { (~$0).leadingZeroBitCount },
+                // The mask is contiguous if all of its ones are leading ones.
+                let prefixLength = mask.flatMap { (~$0).leadingZeroBitCount == $0.nonzeroBitCount ? $0.nonzeroBitCount : nil }
+                rows[key(name, bytes)] = Row(netmask: netmask, prefixLength: prefixLength,
                                              broadcast: word(after: "broadcast"), index: index, isPointToPoint: isPointToPoint,
                                              destination: word(after: "-->").flatMap { self.bytes(AF_INET, $0) })
             }
