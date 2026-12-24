@@ -11,7 +11,8 @@ refresh, use ``Interface/stableID`` as the identity instead.
 
 ``Interface/id`` is new for every instance. If you use it, every row has another identity after each call of
 ``Interface/allInterfaces()``. SwiftUI then replaces all rows, even if nothing changed, and state such as the selection
-gets lost. With ``Interface/stableID``, a row keeps its identity as long as the interface has the address:
+gets lost. With ``Interface/stableID``, a row keeps its identity as long as the name, the family and the address are the
+same:
 
 ```swift
 struct InterfaceList: View {
@@ -40,8 +41,10 @@ let added = new.filter { !before.contains($0.stableID) }
 ```
 
 The value only covers the name, family and address. An interface that goes down but keeps its address has the same
-value, so compare ``Interface/isUp`` and the other properties yourself if you need to know that. On Linux, two entries
-can even have the same value, see <doc:PlatformDifferences>.
+value, so compare ``Interface/isUp`` and the other properties yourself if you need to know that.
+
+On Linux, this example misses an entry that has the same address as an earlier one with another netmask or another other
+end. <doc:PlatformDifferences> has a key that covers these cases.
 
 ### Sort the Interfaces
 

@@ -5,7 +5,8 @@ Find the addresses that belong together, and pick the one that suits your purpos
 ## Overview
 
 ``Interface/allInterfaces()`` returns one instance for each address. The state, such as ``Interface/isUp``, belongs to
-the interface and is the same in all of its instances. The address, the netmask and the broadcast address differ.
+the interface and is the same in all of its instances. The address, the netmask and the broadcast address belong to the
+single address.
 
 ### Group the Addresses of an Interface
 
@@ -78,6 +79,8 @@ value in the result of ``Interface/allInterfaces()``:
 | Point-to-point | `nil` | The other end, `nil` if the system does not report it |
 | Loopback | `nil` | `nil` |
 
-Both can be equal to ``Interface/address``. For the broadcast address, this happens on Linux if none is configured. For
-the other end, it happens if the tunnel was set up without a separate address for it. Compare them with
-``Interface/address`` before you use them.
+Both can be equal to ``Interface/address``, so compare them before you use them. On Linux, this happens in these cases:
+
+- ``Interface/broadcastAddress``, if an IPv4 address is configured without a broadcast address.
+- ``Interface/destinationAddress``, if an IPv4 address is added to a tunnel without an address for the other end. For an
+  IPv6 address, the value is `nil` in that case.

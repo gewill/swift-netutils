@@ -12,6 +12,7 @@
 - ``index``
 - ``stableID``
 - ``id``
+- <doc:SwiftUILists>
 
 ### Addresses
 
@@ -38,6 +39,7 @@
 
 - ``init(name:family:address:netmask:running:up:loopback:multicastSupported:broadcastAddress:)``
 - ``createTestDummy(_:family:address:multicastSupported:broadcastAddress:)``
+- <doc:TestingYourCode>
 
 ### Describing an Interface
 

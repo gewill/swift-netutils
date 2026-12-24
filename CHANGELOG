@@ -25,9 +25,10 @@ Version 4.4.0
 - Fixes a missing space before `(not running)` in `debugDescription`.
 - Adds the configuration to build the documentation on Swift Package Index.
 - The podspec is no longer provided. Use Swift Package Manager.
-- No breaking changes, except for name clashes with the new properties. You have
-  to rename your own property if it is declared in a subclass of `Interface`, or
-  in an extension in another module than the code that uses it.
+- No breaking changes, except for name clashes with the new properties. Rename
+  your own property if it is declared in a subclass of `Interface`. If it is
+  declared in an extension in another module than the code that uses it, rename
+  it if the compiler reports an ambiguous use.
 
 Version 4.3.0
 =============

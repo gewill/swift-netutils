@@ -8,7 +8,7 @@ The library uses the same system functions everywhere, but the systems do not re
 
 ### Supported Platforms
 
-| Platform | Minimum version | Checked for every change |
+| Platform | Minimum version | Checked for every change of the code |
 |---|---|---|
 | macOS | 12 | Built and tested |
 | iOS | 15 | Built |

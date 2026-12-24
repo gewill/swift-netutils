@@ -4,7 +4,7 @@ Test code that uses interfaces without depending on the network of the machine.
 
 ## Overview
 
-The result of ``Interface/allInterfaces()`` is different on every machine, and it changes over time. Do not expect
+The result of ``Interface/allInterfaces()`` depends on the machine, and it can change over time. Do not expect
 certain names or addresses in a test. Pass the interfaces to your code instead, and create them yourself in the test.
 
 ### Pass In the Interfaces

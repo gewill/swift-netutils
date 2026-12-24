@@ -18,9 +18,9 @@ for interface in Interface.allInterfaces() where interface.isUp && !interface.is
 ```
 
 ```
-en0 ipv6 fe80::1
-en0 ipv4 192.0.2.10
-utun0 ipv6 2001:db8::1
+en0 IPv6 fe80::1
+en0 IPv4 192.0.2.10
+utun0 IPv6 2001:db8::1
 ```
 
 > 本仓库延续已归档的 [svdo/swift-netutils][upstream]。模块名、API 和 MIT 许可证都不变，详见[从 svdo/swift-netutils 迁移](#从-svdoswift-netutils-迁移)。
@@ -35,7 +35,7 @@ utun0 ipv6 2001:db8::1
 
 ## 平台要求
 
-| 平台 | 最低版本 | 每次改动的检查 |
+| 平台 | 最低版本 | 每次改动代码时的检查 |
 |---|---|---|
 | iOS | 15 | 构建 |
 | tvOS | 15 | 构建 |
@@ -156,7 +156,7 @@ let sorted = interfaces.sorted { first, second in
 不同之处：
 
 - 系统返回没有地址的条目，或者地址无法转换为文本时，`allInterfaces()` 不再崩溃。
-- 在 Linux 上，`broadcastAddress` 是接口的广播地址，不再是接口自己的地址。
+- 在 Linux 上，`broadcastAddress` 是接口的广播地址，不再是接口自己的地址；只有没配置广播地址时，两者才相同。
 - `Interface` 增加了一些属性。如果你自己的代码已经声明了同名属性，可能需要改名。
 - 需要 Swift 5.9，以及[上文](#平台要求)列出的平台版本。
 - 只能通过 Swift Package Manager 安装。没有 podspec，也不支持 Carthage。

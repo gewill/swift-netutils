@@ -20,9 +20,9 @@ for interface in Interface.allInterfaces() where interface.isUp && !interface.is
 ```
 
 ```
-en0 ipv6 fe80::1
-en0 ipv4 192.0.2.10
-utun0 ipv6 2001:db8::1
+en0 IPv6 fe80::1
+en0 IPv4 192.0.2.10
+utun0 IPv6 2001:db8::1
 ```
 
 > This repository continues [svdo/swift-netutils][upstream], which is archived.
@@ -39,7 +39,7 @@ utun0 ipv6 2001:db8::1
 
 ## Requirements
 
-| Platform | Minimum version | Checked for every change |
+| Platform | Minimum version | Checked for every change of the code |
 |---|---|---|
 | iOS | 15 | Built |
 | tvOS | 15 | Built |
@@ -177,7 +177,8 @@ What is different:
 - `allInterfaces()` does not crash anymore if the system returns an entry without
   an address, or if an address cannot be converted to text.
 - On Linux, `broadcastAddress` is the broadcast address of the interface, and not
-  the address of the interface itself.
+  the address of the interface itself. It is only equal to that if no broadcast
+  address is configured.
 - `Interface` has more properties. If your own code already declares a property
   with the same name, you may have to rename it.
 - The package needs Swift 5.9 and the platform versions [above](#requirements).
