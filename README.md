@@ -25,16 +25,17 @@ Differences from upstream 4.2.1:
   no address (`ifa_addr` is `NULL`); such an entry is skipped.
 - A failing `inet_ntop` gives an `Interface` without an address instead of a
   crash.
-- On Linux, `broadcastAddress` is the broadcast address if the interface has one.
-  Upstream always returns the address of the interface itself.
+- On Linux, `broadcastAddress` is the broadcast address of the interface. Upstream
+  returns the address of the interface itself, which you now only get if the
+  interface supports broadcast but has no broadcast address.
 - `Interface` has more properties, see [Usage](#usage).
 - The package manifest uses Swift tools version 5.9 and declares its platforms:
   iOS 15, Mac Catalyst 15, macOS 12 and tvOS 15.
 - The code for Swift 3 and 4, the Xcode project, the generated documentation and
   the sample apps are gone. Swift Package Manager is the supported way to use
-  the library; Carthage is not supported anymore.
+  the library; there is no podspec, and Carthage is not supported anymore.
 
-Nothing in the public API of 4.2.1 was changed or removed. See
+No public API of 4.2.1 was removed or has a different signature. See
 [CHANGELOG](CHANGELOG) for the details of every release.
 
 ## Installation
@@ -44,7 +45,7 @@ Add the package in Xcode with the URL of this repository, or in
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/gewill/swift-netutils", from: "4.3.0")
+    .package(url: "https://github.com/gewill/swift-netutils", from: "4.4.0")
 ]
 ```
 
@@ -80,7 +81,7 @@ Version 4.4.0 added these properties:
 | Property | Value |
 |---|---|
 | `isPointToPoint` | Whether the interface connects to one other end, like most VPN interfaces |
-| `destinationAddress` | The address of that other end, `nil` if there is none |
+| `destinationAddress` | The address of that other end, `nil` if the system reports none; can be equal to `address` |
 | `index` | The number that the system uses for the interface, `nil` if there is no interface with this name |
 | `prefixLength` | The length of the `netmask`, for example 24 for `255.255.255.0`; `nil` if the netmask is missing, not valid or not contiguous |
 | `isLinkLocal` | Whether the address is in `169.254.0.0/16` or `fe80::/10` |

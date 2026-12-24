@@ -318,7 +318,7 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
 
     /// The number that the system uses for the interface, as returned by `if_nametoindex` at the time that this
     /// instance was created. All addresses of an interface have the same index. This is nil if the system
-    /// finds no interface with this name.
+    /// finds no interface with this name, and if you created the instance with the public initializer.
     public let index : UInt32?
     
     fileprivate let running : Bool
