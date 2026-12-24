@@ -35,6 +35,14 @@ class SourceCompatibilityTests: XCTestCase {
         XCTAssertEqual(interface.description, "en0")
     }
 
+    /// Without a type or labels, this only compiles as long as clients see a single initializer.
+    func testUnappliedInitializer() {
+        let make = Interface.init
+        let interface = make("en0", .ipv4, "192.0.2.10", nil, true, true, false, true, nil)
+
+        XCTAssertEqual(interface.name, "en0")
+    }
+
     func testFamilies() {
         let families: [Interface.Family] = [.ipv4, .ipv6, .other]
 
@@ -53,14 +61,16 @@ class SourceCompatibilityTests: XCTestCase {
     }
 
     func testClientDeclaredOrdering() {
+        // By name the order would be the other way around.
         let interfaces = [
-            Interface.createTestDummy("en1", family: .ipv4, address: "192.0.2.20", multicastSupported: true, broadcastAddress: nil),
-            Interface.createTestDummy("en0", family: .ipv4, address: "192.0.2.10", multicastSupported: true, broadcastAddress: nil),
+            Interface.createTestDummy("en0", family: .ipv4, address: "192.0.2.20", multicastSupported: true, broadcastAddress: nil),
+            Interface.createTestDummy("en1", family: .ipv4, address: "192.0.2.10", multicastSupported: true, broadcastAddress: nil),
         ]
+        let sameAddress = Interface.createTestDummy("en0", family: .ipv4, address: "192.0.2.20", multicastSupported: true, broadcastAddress: nil)
 
-        XCTAssertEqual(interfaces.sorted().map { $0.name }, ["en0", "en1"])
+        XCTAssertEqual(interfaces.sorted().map { $0.name }, ["en1", "en0"])
         XCTAssertEqual(interfaces[0], interfaces[0])
-        XCTAssertNotEqual(interfaces[0], interfaces[1])
+        XCTAssertNotEqual(interfaces[0], sameAddress)
     }
 
     func testAllInterfacesReturnsSupportedFamiliesOnly() {

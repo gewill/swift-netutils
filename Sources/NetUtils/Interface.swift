@@ -87,7 +87,7 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
     }
     
     /**
-     * Initialize a new Interface with the given properties.
+     * Initialize a new Interface with the given properties. It is not point-to-point and has no `index`.
      */
     public init(name:String, family:Family, address:String?, netmask:String?, running:Bool, up:Bool, loopback:Bool, multicastSupported:Bool, broadcastAddress:String?) {
         self.name = name
@@ -105,10 +105,11 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
     }
 
     /**
-     * Initialize a new Interface with the given properties, including the ones that were added in version 4.4.0.
-     * The other initializer creates an interface that is not point-to-point and has no `index`.
+     * Creates an interface with all properties.
+     *
+     * This is not public, because a second public initializer makes an existing `let make = Interface.init` ambiguous.
      */
-    public init(name:String, family:Family, address:String?, netmask:String?, running:Bool, up:Bool, loopback:Bool, multicastSupported:Bool, broadcastAddress:String?, pointToPoint:Bool, destinationAddress:String?, index:UInt32?) {
+    init(name:String, family:Family, address:String?, netmask:String?, running:Bool, up:Bool, loopback:Bool, multicastSupported:Bool, broadcastAddress:String?, pointToPoint:Bool, destinationAddress:String?, index:UInt32?) {
         self.name = name
         self.family = family
         self.address = address
@@ -130,7 +131,8 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
     convenience init?(data:ifaddrs) {
         guard let name = data.ifa_name, let family = Interface.extractFamily(data.ifa_addr) else { return nil }
         let flags = Flags(data.ifa_flags)
-        let broadcastValid : Bool = ((flags & IFF_BROADCAST) == IFF_BROADCAST)
+        // IPv6 has no broadcast. On Linux, an IPv6 entry with a peer has the peer's address in the same field.
+        let broadcastValid : Bool = family == .ipv4 && ((flags & IFF_BROADCAST) == IFF_BROADCAST)
         let pointToPoint : Bool = ((flags & IFF_POINTOPOINT) == IFF_POINTOPOINT)
         let index = if_nametoindex(name)
         self.init(name: String(cString: name),
@@ -224,7 +226,8 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
      * The number of leading one bits in `netmask`, for example 24 for `255.255.255.0` and 64 for
      * `ffff:ffff:ffff:ffff::`.
      *
-     * This is nil if there is no `netmask`, and if the netmask is not a run of ones followed by only zeros.
+     * This is nil if there is no `netmask`, if it is not valid for the `family`, and if it is not a run of ones
+     * followed by only zeros.
      */
     open var prefixLength: Int? {
         guard let netmask = netmask, let bytes = Interface.bytes(of: netmask, family: family) else { return nil }
@@ -260,6 +263,7 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
      * zone, for example `fe80::1%en0`. Any other address is returned the same as `address`.
      */
     open var scopedAddress: String? {
+        // On Darwin, inet_pton accepts a zone, so an address that already has one can be link-local here.
         guard let address = address, family == .ipv6, isLinkLocal, !address.contains("%") else { return self.address }
         return "\(address)%\(name)"
     }
@@ -273,7 +277,7 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
      * with it as with the address itself, for example when you write it to a log.
      */
     open var stableID: String {
-        return "\(name)/\(family.toString())/\(address ?? "")"
+        return "\(name)/\(family.toString())" + (address.map { "/\($0)" } ?? "")
     }
 
     /// `IFF_RUNNING` flag of `ifaddrs->ifa_flags`.
@@ -303,7 +307,8 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
     /// Extracted from `ifaddrs->ifa_netmask`, supports both IPv4 and IPv6.
     public let netmask : String?
     
-    /// Extracted from `ifaddrs->ifa_broadaddr` if the `IFF_BROADCAST` flag is set. Not applicable for IPv6.
+    /// Extracted from `ifaddrs->ifa_broadaddr` if the `IFF_BROADCAST` flag is set. Always nil for IPv6, which has
+    /// no broadcast. On Linux, this is equal to `address` if the interface has the flag but no broadcast address.
     public let broadcastAddress : String?
 
     /// The address of the other end of a point-to-point interface, extracted from `ifaddrs->ifa_dstaddr`. This is
@@ -312,8 +317,8 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
     public let destinationAddress : String?
 
     /// The number that the system uses for the interface, as returned by `if_nametoindex` at the time that this
-    /// instance was created. All addresses of an interface have the same index. This is nil if there is no
-    /// interface with this name.
+    /// instance was created. All addresses of an interface have the same index. This is nil if the system
+    /// finds no interface with this name.
     public let index : UInt32?
     
     fileprivate let running : Bool

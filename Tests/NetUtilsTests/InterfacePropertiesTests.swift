@@ -1,5 +1,5 @@
 import XCTest
-import NetUtils
+@testable import NetUtils
 
 /// Tests the properties that are derived from the name, address and netmask, with interfaces made by hand.
 class InterfacePropertiesTests: XCTestCase {
@@ -92,6 +92,7 @@ class InterfacePropertiesTests: XCTestCase {
             interface(name: "en1", .ipv6, address: "fe80::1"),
             interface(.ipv6, address: "fe80::2"),
             interface(.ipv6, address: nil),
+            interface(.ipv6, address: ""),
             interface(.ipv4, address: nil),
             interface(.ipv4, address: "192.0.2.10"),
         ]

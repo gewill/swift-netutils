@@ -115,11 +115,15 @@ class IfaddrsParsingTests: XCTestCase {
         let fixture = IfaddrsFixture()
         fixture.add("en0", flags: [IFF_UP, IFF_BROADCAST], address: fixture.ipv6("2001:db8::1"),
                     netmask: fixture.ipv6("ffff:ffff:ffff:ffff::"), destination: nil)
+        // glibc reports the peer of `ip addr add 2001:db8::1 peer 2001:db8::2 dev eth0` like this.
+        fixture.add("en0", flags: [IFF_UP, IFF_BROADCAST], address: fixture.ipv6("2001:db8::1"),
+                    destination: fixture.ipv6("2001:db8::2"))
 
         let interfaces = Interface.interfaces(in: fixture.list)
 
-        XCTAssertEqual(interfaces.map { $0.address }, ["2001:db8::1"])
-        XCTAssertEqual(interfaces.map { $0.broadcastAddress }, [nil])
+        XCTAssertEqual(interfaces.map { $0.address }, ["2001:db8::1", "2001:db8::1"])
+        XCTAssertEqual(interfaces.map { $0.broadcastAddress }, [nil, nil])
+        XCTAssertEqual(interfaces.map { $0.destinationAddress }, [nil, nil])
     }
 
     func testDestinationAddressNeedsPointToPointFlag() {

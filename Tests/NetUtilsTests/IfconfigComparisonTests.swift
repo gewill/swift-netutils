@@ -51,7 +51,7 @@ class IfconfigComparisonTests: XCTestCase {
                 differences.append("\(label): isPointToPoint \(interface.isPointToPoint), ifconfig \(row.isPointToPoint)")
             }
             let destination = interface.destinationAddress.flatMap { self.bytes(interface.family == .ipv4 ? AF_INET : AF_INET6, $0) }
-            if destination != row.destination {
+            if destination != row.destination || (destination == nil) != (interface.destinationAddress == nil) {
                 differences.append("\(label): destination address differs from ifconfig")
             }
             if interface.prefixLength == nil || interface.prefixLength != row.prefixLength {
