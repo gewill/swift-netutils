@@ -3,6 +3,11 @@ import NetUtils
 #if canImport(SwiftUI)
 import SwiftUI
 #endif
+#if os(Linux)
+import Glibc
+#else
+import Darwin
+#endif
 
 /// The examples of the documentation, so that they are compiled. `testEveryExampleIsCompiled` checks that each Swift
 /// example in the documentation is also in one of the test files.
@@ -36,8 +41,10 @@ class DocumentationExamplesTests: XCTestCase {
         let interfaces = Interface.allInterfaces().filter { $0.index != nil }
         let addressesByIndex = Dictionary(grouping: interfaces, by: \.index)
 
-        for (_, addresses) in addressesByIndex {
-            XCTAssertEqual(Set(addresses.map { $0.isLoopback }).count, 1)
+        XCTAssertFalse(addressesByIndex.isEmpty)
+        XCTAssertEqual(addressesByIndex.values.reduce(0) { $0 + $1.count }, interfaces.count)
+        for (index, addresses) in addressesByIndex {
+            for interface in addresses { XCTAssertEqual(if_nametoindex(interface.name), index) }
         }
     }
 
@@ -228,10 +235,15 @@ class DocumentationExamplesTests: XCTestCase {
             let lines = example.components(separatedBy: "\n")
             let imports = lines.filter { $0.hasPrefix("import ") }
             let code = lines.filter { !$0.hasPrefix("import ") }.joined(separator: "\n")
+            // Whole lines only, and nothing left open, because a part of the code in a test does not have to compile.
             let isCompiled = compiled.contains { file in
-                file.contains(code) && imports.allSatisfy(file.components(separatedBy: "\n").contains)
+                "\n\(file)\n".contains("\n\(code)\n") && imports.allSatisfy(file.components(separatedBy: "\n").contains)
             }
             XCTAssertTrue(isCompiled, "Not in a test file:\n\(example)")
+            for (open, close) in [("{", "}"), ("(", ")"), ("[", "]")] {
+                XCTAssertEqual(code.components(separatedBy: open).count, code.components(separatedBy: close).count,
+                               "Not complete:\n\(example)")
+            }
         }
         XCTAssertGreaterThan(count, 0)
     }
@@ -248,7 +260,7 @@ class DocumentationExamplesTests: XCTestCase {
         var lines: [String]?
         for line in text.components(separatedBy: "\n") {
             var content = line.trimmingCharacters(in: .whitespaces)
-            for marker in ["///", "*"] where content == marker || content.hasPrefix(marker + " ") {
+            if let marker = ["///", "*"].first(where: { content == $0 || content.hasPrefix($0 + " ") }) {
                 content = content.dropFirst(marker.count).trimmingCharacters(in: .whitespaces)
             }
             if content == "```swift" {
@@ -264,11 +276,18 @@ class DocumentationExamplesTests: XCTestCase {
         return examples
     }
 
-    /// Leaves out lines that are a comment. A comment behind code stays, so an example with one has to be the same.
+    /// Leaves out lines that are a comment, and code that is disabled with `#if false`. A comment behind code stays, so an
+    /// example with one has to be the same. Code for one platform is not left out: it is compiled in the tests there.
     private func withoutComments(_ code: String) -> String {
         var isInBlock = false
+        var disabledDepth = 0
         return code.components(separatedBy: "\n").filter { line in
             let content = line.trimmingCharacters(in: .whitespaces)
+            if content == "#if false" || (disabledDepth > 0 && content.hasPrefix("#if ")) { disabledDepth += 1 }
+            if disabledDepth > 0 {
+                if content.hasPrefix("#endif") { disabledDepth -= 1 }
+                return false
+            }
             if content.hasPrefix("/*") { isInBlock = true }
             defer { if content.hasSuffix("*/") { isInBlock = false } }
             return !isInBlock && !content.hasPrefix("//")
