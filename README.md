@@ -80,7 +80,7 @@ Version 4.4.0 added these properties:
 
 | Property | Value |
 |---|---|
-| `isPointToPoint` | Whether the interface connects to exactly one other end, like a tunnel |
+| `isPointToPoint` | Whether this is a point-to-point interface, like a tunnel |
 | `destinationAddress` | The address of that other end, `nil` if the system reports none; can be equal to `address` |
 | `index` | The number that the system uses for the interface, `nil` if there is no interface with this name |
 | `prefixLength` | The length of the `netmask`, for example 24 for `255.255.255.0`; `nil` if the netmask is missing, not valid or not contiguous |

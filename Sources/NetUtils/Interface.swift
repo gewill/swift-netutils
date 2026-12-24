@@ -67,7 +67,7 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
     public var id = UUID()
 
     /**
-     * The kind of an address: IPv4 or IPv6.
+     * The kind of an address: IPv4, IPv6 or another one.
      *
      * The raw values are numbers of this library. They are not the values of the system constants `AF_INET` and `AF_INET6`.
      */
@@ -398,7 +398,7 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
      * such an address if they are on the same link.
      *
      * The same IPv6 link-local address can exist on several interfaces, so you also need to know the interface to connect to
-     * it. ``scopedAddress`` contains both.
+     * it. In the result of ``allInterfaces()``, ``scopedAddress`` contains both.
      *
      * This is false if ``address`` is nil, if it is not a valid address of this ``family``, and if the family is
      * ``Family/other``.
@@ -429,8 +429,8 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
      * Use this to show an address to a user, or to pass it to a function that accepts a zone, such as `getaddrinfo`. Use
      * ``address`` if you need the address alone.
      *
-     * This is nil if ``address`` is nil. If the address already contains a zone, no second one is added. That only happens for
-     * an interface that you create yourself.
+     * This is nil if ``address`` is nil. If the address already contains a zone, it is returned as it is, even if the zone is
+     * not the ``name``. That only happens for an interface that you create yourself with such an address.
      */
     open var scopedAddress: String? {
         // On Darwin, inet_pton accepts a zone, so an address that already has one can be link-local here.
@@ -505,19 +505,22 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
     open var isLoopback: Bool { return loopback }
     
     /**
-     * Whether the interface connects to exactly one other end, instead of a network with many devices.
+     * Whether this is a point-to-point interface, like a tunnel, instead of one for a network with many devices.
      *
      * This is the `IFF_POINTOPOINT` flag. It is set, for example, for the `utun` interfaces of macOS, which are tunnels.
      *
-     * If this is true, ``destinationAddress`` can contain the address of the other end. It is always false for an interface
-     * that you create yourself, unless you override it in a subclass.
+     * If this is true, ``destinationAddress`` can contain the address of the other end. Each address of the interface has its
+     * own, and on Linux they can be different, so do not keep only one per interface.
+     *
+     * This is always false for an interface that you create yourself, unless you override it in a subclass.
      */
     open var isPointToPoint: Bool { return pointToPoint }
 
     /**
      * Whether the interface can send one packet to a group of receivers.
      *
-     * This is the `IFF_MULTICAST` flag. It describes the interface, so it is the same for all of its addresses.
+     * This is the `IFF_MULTICAST` flag. It describes the interface, so it is the same for all of its addresses, like ``isUp``
+     * and ``isRunning``.
      */
     open var supportsMulticast: Bool { return multicastSupported }
 
@@ -537,7 +540,8 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
     /**
      * Whether ``address`` is an IPv4 or an IPv6 address.
      *
-     * It can also be ``Family/other`` for an interface that you create yourself. ``netmask`` is of the same family.
+     * It can also be ``Family/other`` for an interface that you create yourself. In the result of ``allInterfaces()``,
+     * ``netmask`` is of the same family.
      *
      * An interface that has both kinds of addresses is returned as several instances, so filter by this property to get only
      * one kind:
@@ -589,7 +593,7 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
      *
      * - The interface does not support broadcast, for example because it is a loopback interface.
      * - The address is an IPv6 address. IPv6 has no broadcast.
-     * - The system does not report a broadcast address.
+     * - The system does not report a broadcast address, or it cannot be converted to text.
      *
      * For an interface that you create yourself, this is the value that you passed, whatever the other properties are.
      *
@@ -603,11 +607,12 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
     /**
      * The address of the other end of a point-to-point interface, for example `198.51.100.2`.
      *
-     * This is nil if ``isPointToPoint`` is false, and if the system does not report an address for the other end. It is also
-     * nil for every interface that you create yourself.
+     * This is nil if ``isPointToPoint`` is false, and if the system does not report an address for the other end or it cannot
+     * be converted to text. It is also nil for every interface that you create yourself.
      *
-     * It can be equal to ``address``. On Linux, for example, this is the case for a tunnel that was set up without a separate
-     * address for the other end.
+     * It can be equal to ``address``. On Linux, for example, this is the case for an IPv4 address that was added to a tunnel
+     * without an address for the other end. For an IPv6 address, the value is nil in that case. So there is only a separate
+     * address for the other end if this is neither nil nor equal to ``address``.
      *
      * The value comes from the field `ifa_dstaddr` of `getifaddrs`. Like ``address``, it has no zone.
      */
@@ -634,6 +639,7 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
      */
     public let index : UInt32?
     
+    // The values of the properties like `isRunning`, which a subclass can override.
     fileprivate let running : Bool
     fileprivate let up : Bool
     fileprivate let loopback : Bool
@@ -668,5 +674,5 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
     }
 }
 
-/// `id` is declared in the class itself.
+// `id` is declared in the class itself.
 extension Interface: Identifiable {}
