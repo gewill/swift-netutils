@@ -168,9 +168,9 @@ let sorted = interfaces.sorted { first, second in
 ## Documentation
 
 The [documentation of the latest release](https://swiftpackageindex.com/gewill/swift-netutils/documentation/netutils)
-is on the Swift Package Index. In versions after 4.4.0 every symbol is documented,
-and there are articles about choosing an address, SwiftUI lists, tests, platform
-differences and migration.
+is on the Swift Package Index. Since version 4.4.1, every public symbol is
+documented, and there are articles about choosing an address, SwiftUI lists,
+tests, platform differences and migration.
 
 To read the documentation of the version you use, open your project in Xcode and
 choose Product > Build Documentation.
