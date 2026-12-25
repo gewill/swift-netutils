@@ -96,6 +96,25 @@ class IfaddrsParsingTests: XCTestCase {
         XCTAssertFalse(interfaces[1].supportsMulticast)
     }
 
+    /// Every entry has a single flag, so a property that reads the flag of another property fails here.
+    func testEachFlagAlone() {
+        let flags: [Flags] = [IFF_UP, IFF_RUNNING, IFF_LOOPBACK, IFF_MULTICAST, IFF_BROADCAST, IFF_POINTOPOINT]
+        let fixture = IfaddrsFixture()
+        for flag in flags {
+            fixture.add("en0", flags: [flag], address: fixture.ipv4("192.0.2.10"), destination: fixture.ipv4("192.0.2.20"))
+        }
+
+        let interfaces = Interface.interfaces(in: fixture.list)
+
+        XCTAssertEqual(interfaces.map { $0.isUp }, [true, false, false, false, false, false])
+        XCTAssertEqual(interfaces.map { $0.isRunning }, [false, true, false, false, false, false])
+        XCTAssertEqual(interfaces.map { $0.isLoopback }, [false, false, true, false, false, false])
+        XCTAssertEqual(interfaces.map { $0.supportsMulticast }, [false, false, false, true, false, false])
+        XCTAssertEqual(interfaces.map { $0.broadcastAddress }, [nil, nil, nil, nil, "192.0.2.20", nil])
+        XCTAssertEqual(interfaces.map { $0.isPointToPoint }, [false, false, false, false, false, true])
+        XCTAssertEqual(interfaces.map { $0.destinationAddress }, [nil, nil, nil, nil, nil, "192.0.2.20"])
+    }
+
     func testBroadcastAddressNeedsBroadcastFlag() {
         let fixture = IfaddrsFixture()
         fixture.add("en0", flags: [IFF_UP, IFF_BROADCAST], address: fixture.ipv4("192.0.2.10"),
