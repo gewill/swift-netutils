@@ -70,11 +70,10 @@ jobs:
           exit $status
 
   swift6:
-    name: Build in Swift 6 language mode (informational)
+    name: Build in Swift 6 language mode
     runs-on: ubuntu-latest
     container: swift:6.4
-    # The package declares the Swift 5 language mode. This shows what would have to change, it does not block.
-    continue-on-error: true
+    # The package declares the Swift 5 language mode. This build keeps the code and the tests ready for Swift 6.
     steps:
       - uses: actions/checkout@v7
       - name: Build
