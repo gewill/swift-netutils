@@ -64,7 +64,7 @@ jobs:
         run: |
           # The files belong to another user than the one of the container, and git refuses such a repository.
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          swift package diagnose-api-breaking-changes 4.4.1
+          swift package diagnose-api-breaking-changes 4.5.0
 
   swift6:
     name: Build in Swift 6 language mode
