@@ -31,6 +31,9 @@ struct InterfaceList: View {
 }
 ```
 
+SwiftUI offers the gesture to pull down the list for a refresh on iOS and iPadOS. Where the list has no such gesture,
+for example on macOS and tvOS, add a button that assigns the result of ``Interface/allInterfaces()`` again.
+
 ### Find Out What Changed
 
 ``Interface/stableID`` also helps to compare two results:
