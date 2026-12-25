@@ -75,6 +75,23 @@ final class IfaddrsFixture {
         return address
     }
 
+    /// The link-level entry of an interface, which contains the number of that interface.
+    func link(index: UInt32) -> UnsafeMutablePointer<sockaddr> {
+        #if os(Linux)
+            // Swift does not import `sockaddr_ll`. It starts with `sll_family` and `sll_protocol` of two bytes each, and
+            // `int sll_ifindex` follows them.
+            let address = unsupportedFamily()
+            UnsafeMutableRawPointer(address).storeBytes(of: Int32(index), toByteOffset: 4, as: Int32.self)
+            return address
+        #else
+            let address = zeroedBuffer(byteCount: MemoryLayout<sockaddr_dl>.size).bindMemory(to: sockaddr_dl.self, capacity: 1)
+            address.pointee.sdl_len = UInt8(MemoryLayout<sockaddr_dl>.size)
+            address.pointee.sdl_family = sa_family_t(AF_LINK)
+            address.pointee.sdl_index = UInt16(index)
+            return UnsafeMutableRawPointer(address).assumingMemoryBound(to: sockaddr.self)
+        #endif
+    }
+
     #if !os(Linux)
     /// An IPv4 netmask the way Darwin stores it: the kernel cuts `sa_len` off after the last non-zero byte, and
     /// `getifaddrs` copies it into a slot rounded up to four bytes, directly followed by the next address.

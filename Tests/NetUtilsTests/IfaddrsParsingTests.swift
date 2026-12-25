@@ -162,6 +162,38 @@ class IfaddrsParsingTests: XCTestCase {
         XCTAssertEqual(Interface.interfaces(in: fixture.list).map { $0.index }, [expected, expected, nil])
     }
 
+    /// The names do not exist, so `if_nametoindex` cannot be the source of these values.
+    func testIndexComesFromLinkEntryOfTheList() {
+        let fixture = IfaddrsFixture()
+        fixture.add("nonexistent0", address: fixture.link(index: 4242))
+        fixture.add("nonexistent0", address: fixture.ipv4("192.0.2.10"))
+        fixture.add("nonexistent0", address: fixture.ipv6("2001:db8::1"))
+        fixture.add("nonexistent1", address: fixture.ipv4("192.0.2.11"))
+        // The systems list the link-level entry of an interface first, but the result does not depend on that.
+        fixture.add("nonexistent2", address: fixture.ipv4("192.0.2.12"))
+        fixture.add("nonexistent2", address: fixture.link(index: 7))
+
+        let interfaces = Interface.interfaces(in: fixture.list)
+
+        XCTAssertEqual(interfaces.map { $0.name }, ["nonexistent0", "nonexistent0", "nonexistent1", "nonexistent2"])
+        XCTAssertEqual(interfaces.map { $0.index }, [4242, 4242, nil, 7])
+    }
+
+    func testLinkEntryWithoutNumberLeavesTheLookupByName() throws {
+        #if os(Linux)
+            let loopback = "lo"
+        #else
+            let loopback = "lo0"
+        #endif
+        let expected = if_nametoindex(loopback)
+        try XCTSkipIf(expected == 0, "this machine has no \(loopback)")
+        let fixture = IfaddrsFixture()
+        fixture.add(loopback, address: fixture.link(index: 0))
+        fixture.add(loopback, address: fixture.ipv4("127.0.0.1"))
+
+        XCTAssertEqual(Interface.interfaces(in: fixture.list).map { $0.index }, [expected])
+    }
+
     func testPropertiesDerivedFromAddressAndNetmask() {
         let fixture = IfaddrsFixture()
         fixture.add("en0", address: fixture.ipv4("192.0.2.10"), netmask: fixture.ipv4("255.255.255.0"))

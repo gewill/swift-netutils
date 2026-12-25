@@ -148,14 +148,49 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
      */
     static func interfaces(in list: UnsafeMutablePointer<ifaddrs>?) -> [Interface] {
         var interfaces : [Interface] = []
+        let linkIndexes = Interface.linkIndexes(in: list)
         var ifaddrPtr = list
         while let entry = ifaddrPtr {
-            if let interface = Interface(data: entry.pointee) {
+            if let interface = Interface(data: entry.pointee, linkIndexes: linkIndexes) {
                 interfaces.append(interface)
             }
             ifaddrPtr = entry.pointee.ifa_next
         }
         return interfaces
+    }
+
+    /**
+     * The numbers of the interfaces by name, from the link-level entries of a list as returned by `getifaddrs`.
+     *
+     * The list has one such entry for every interface, which `allInterfaces()` does not report. Its address contains the
+     * number of the interface. Reading it here is much cheaper than `if_nametoindex`, which reads the complete list of
+     * interfaces again for every call on Darwin.
+     *
+     * Only the bytes of the number are read, at their position in the address. An entry can be shorter than the type
+     * `sockaddr_dl` on Darwin, and Swift does not import the type `sockaddr_ll` on Linux.
+     */
+    private static func linkIndexes(in list: UnsafeMutablePointer<ifaddrs>?) -> [String: UInt32] {
+        var indexes : [String: UInt32] = [:]
+        var ifaddrPtr = list
+        while let entry = ifaddrPtr {
+            if let name = entry.pointee.ifa_name, let address = entry.pointee.ifa_addr {
+                #if os(Linux)
+                    // `int sll_ifindex` of a `sockaddr_ll`, behind `sll_family` and `sll_protocol` of two bytes each.
+                    if address.pointee.sa_family == sa_family_t(AF_PACKET) {
+                        let index = UnsafeRawPointer(address).loadUnaligned(fromByteOffset: 4, as: Int32.self)
+                        if index > 0 { indexes[String(cString: name)] = UInt32(index) }
+                    }
+                #else
+                    // `u_short sdl_index` of a `sockaddr_dl`, behind `sdl_len` and `sdl_family` of one byte each.
+                    if address.pointee.sa_family == sa_family_t(AF_LINK) {
+                        let index = UnsafeRawPointer(address).loadUnaligned(fromByteOffset: 2, as: UInt16.self)
+                        if index > 0 { indexes[String(cString: name)] = UInt32(index) }
+                    }
+                #endif
+            }
+            ifaddrPtr = entry.pointee.ifa_next
+        }
+        return indexes
     }
 
     /**
@@ -243,15 +278,20 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
     /**
      * Creates an Interface from one `getifaddrs` entry. Fails for an entry that `allInterfaces()` does not report:
      * one without a name or an address, or with an address of a family other than IPv4 or IPv6.
+     *
+     * - Parameter linkIndexes: The numbers of the interfaces of the same list by name, see `linkIndexes(in:)`.
      */
-    convenience init?(data:ifaddrs) {
+    convenience init?(data:ifaddrs, linkIndexes:[String: UInt32]) {
         guard let name = data.ifa_name, let family = Interface.extractFamily(data.ifa_addr) else { return nil }
         let flags = Flags(data.ifa_flags)
         // IPv6 has no broadcast. On Linux, an IPv6 entry with a peer has the peer's address in the same field.
         let broadcastValid : Bool = family == .ipv4 && ((flags & IFF_BROADCAST) == IFF_BROADCAST)
         let pointToPoint : Bool = ((flags & IFF_POINTOPOINT) == IFF_POINTOPOINT)
-        let index = if_nametoindex(name)
-        self.init(name: String(cString: name),
+        let interfaceName = String(cString: name)
+        // An address with a label on Linux, such as `eth0:1`, has the label as its name, and the list has no link-level
+        // entry with that name. The system can look up a label of this form.
+        let index = linkIndexes[interfaceName] ?? if_nametoindex(name)
+        self.init(name: interfaceName,
             family: family,
             address: Interface.extractAddress(data.ifa_addr),
             netmask: Interface.extractAddress(data.ifa_netmask),
@@ -627,10 +667,11 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
      * You also need it for system APIs that take an interface as a number, for example as `sin6_scope_id` of a
      * `sockaddr_in6`.
      *
-     * This is nil if the system finds no interface with this name, for example because it was removed while the list was
-     * created, and if the lookup fails. It is also nil for every interface that you create yourself.
+     * This is nil if the system reports no number for the ``name``, which can happen for an address with a label on Linux.
+     * It is also nil for every interface that you create yourself.
      *
-     * The value comes from `if_nametoindex`, called at the time that this instance was created.
+     * The value comes from the link-level entry that `getifaddrs` lists for every interface, so it is from the same
+     * moment as the address. If the list has no such entry with this ``name``, the value comes from `if_nametoindex`.
      */
     public var index : UInt32? { return indexValue }
 
