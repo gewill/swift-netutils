@@ -130,6 +130,21 @@ class IfaddrsParsingTests: XCTestCase {
         XCTAssertEqual(interfaces.map { $0.netmask }, ["255.255.255.0", "255.255.255.255", "255.255.255.0"])
     }
 
+    /// For `ip addr add 192.0.2.10 peer 192.0.2.20 dev eth0`, glibc has the peer in the field of the broadcast address,
+    /// if the address has no broadcast address. This list imitates that. The library cannot tell a peer and a broadcast
+    /// address apart, so it passes the value on, and this test pins that.
+    func testPeerOfBroadcastInterfaceIsReportedAsBroadcastAddress() {
+        let fixture = IfaddrsFixture()
+        fixture.add("eth0", flags: [IFF_UP, IFF_BROADCAST], address: fixture.ipv4("192.0.2.10"),
+                    netmask: fixture.ipv4("255.255.255.255"), destination: fixture.ipv4("192.0.2.20"))
+
+        let interface = Interface.interfaces(in: fixture.list).first
+
+        XCTAssertEqual(interface?.broadcastAddress, "192.0.2.20")
+        XCTAssertNil(interface?.destinationAddress)
+        XCTAssertEqual(interface?.isPointToPoint, false)
+    }
+
     func testIPv6EntryOfBroadcastInterfaceHasNoBroadcastAddress() {
         let fixture = IfaddrsFixture()
         fixture.add("en0", flags: [IFF_UP, IFF_BROADCAST], address: fixture.ipv6("2001:db8::1"),
