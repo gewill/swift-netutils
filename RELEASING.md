@@ -21,9 +21,43 @@ Release a commit of `master` only if all jobs of the CI workflow passed for it:
 - Wait until the run for the commit is finished. Do not create the tag earlier.
 - GitHub cancels the macOS job if no runner is free for some time, and shows the
   run as failed. Run the job again until it has a result.
-- A commit that only changes `CHANGELOG` or `LICENSE.txt` has no run. Use the
-  run of the commit before it, and check that nothing else is different:
-  `git diff --stat <commit before> <commit>` must list only these files.
+- A commit that only changes `CHANGELOG` or `LICENSE.txt` has no run. Start one
+  by hand while it is the latest commit of `master`:
+  `gh workflow run ci.yml --ref master`
+
+### Test on the Other Platforms
+
+CI runs the tests on macOS and Linux only. For iOS, tvOS and Mac Catalyst it
+just builds the package. Run the tests there yourself, in a clean checkout of
+the commit:
+
+```bash
+xcodebuild test -scheme NetUtils -destination "platform=iOS Simulator,name=<simulator>"
+```
+
+```bash
+xcodebuild test -scheme NetUtils -destination "platform=tvOS Simulator,name=<simulator>"
+```
+
+```bash
+xcodebuild test -scheme NetUtils -destination "platform=macOS,variant=Mac Catalyst"
+```
+
+If you have an iPhone or an Apple TV, run the tests on them too. They have
+interfaces that a simulator does not have. Xcode cannot run the tests of a
+package on a device, because they need an app as their host:
+
+1. Create a project outside of the repository, with an app and a unit test
+   target that uses the app as its host.
+2. Add the checkout as a local package, link `NetUtils` to the test target, and
+   add the files in `Tests/NetUtilsTests` to that target.
+3. Unlock the iPhone or wake up the Apple TV, and run the tests:
+   `xcodebuild test -scheme <scheme> -destination "platform=iOS,id=<device>" DEVELOPMENT_TEAM=<team>`.
+   For an Apple TV, the platform is `tvOS`.
+4. Delete the app from the device.
+
+`testEveryExampleIsCompiled` is skipped on a device, because it reads files of
+the repository.
 
 ## Release
 
