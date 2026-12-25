@@ -26,11 +26,11 @@ jobs:
       - name: Test
         run: swift test
       - name: Build for iOS, tvOS, Mac Catalyst and macOS
+        # With -quiet, xcodebuild only prints warnings and errors, so the log has the complete text of a failure.
         run: |
-          set -o pipefail
           for destination in "generic/platform=iOS" "generic/platform=tvOS" "generic/platform=macOS,variant=Mac Catalyst" "generic/platform=macOS"; do
             echo "::group::$destination"
-            xcodebuild build -scheme NetUtils -destination "$destination" -derivedDataPath .build/xcode CODE_SIGNING_ALLOWED=NO | tail -n 20
+            xcodebuild build -quiet -scheme NetUtils -destination "$destination" -derivedDataPath .build/xcode CODE_SIGNING_ALLOWED=NO
             echo "::endgroup::"
           done
 
