@@ -37,7 +37,8 @@ class DocumentationExamplesTests: XCTestCase {
         XCTAssertFalse(ipv4.contains { $0.family == .ipv6 })
     }
 
-    func testGrouping() {
+    func testGrouping() throws {
+        try XCTSkipIf(Interface.allInterfaces().isEmpty, "this machine has no addresses")
         let interfaces = Interface.allInterfaces().filter { $0.index != nil }
         let addressesByIndex = Dictionary(grouping: interfaces, by: \.index)
 
@@ -230,6 +231,8 @@ class DocumentationExamplesTests: XCTestCase {
 
     func testEveryExampleIsCompiled() throws {
         let tests = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+        // The tests can also run in an app on a device, which does not have the files of the package.
+        try XCTSkipUnless(FileManager.default.fileExists(atPath: tests.path), "the files of the package are not on this device")
         let package = tests.deletingLastPathComponent().deletingLastPathComponent()
         let sources = package.appendingPathComponent("Sources/NetUtils")
         let compiled = try text(ofFilesIn: tests, withExtension: "swift").map { normalized(withoutComments($0)) }
