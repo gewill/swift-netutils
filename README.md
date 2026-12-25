@@ -56,7 +56,7 @@ repository. In a `Package.swift` file, add the package and its product:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/gewill/swift-netutils", from: "4.4.0")
+    .package(url: "https://github.com/gewill/swift-netutils", from: "4.4.1")
 ],
 targets: [
     .target(name: "MyApp", dependencies: [
