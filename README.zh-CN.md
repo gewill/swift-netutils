@@ -148,7 +148,9 @@ let sorted = interfaces.sorted { first, second in
 
 ## 文档
 
-每个公开符号都有文档，另有几篇文章介绍如何选择地址、在 SwiftUI 列表中显示、编写测试、平台差异和迁移。要在 Xcode 中阅读，请打开使用本库的项目，选择 Product > Build Documentation。这些文档只有英文版。
+[最新版本的文档](https://swiftpackageindex.com/gewill/swift-netutils/documentation/netutils)在 Swift Package Index 上，只有英文版。4.4.0 之后的版本为每个公开符号都写了文档，另有几篇文章，介绍如何选择地址、在 SwiftUI 列表中显示、编写测试、平台差异和迁移。
+
+要阅读你所用版本的文档，请在 Xcode 中打开你的项目，选择 Product > Build Documentation。
 
 各版本的改动见 [CHANGELOG](CHANGELOG)（英文）。
 
