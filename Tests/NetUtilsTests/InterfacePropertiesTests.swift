@@ -58,7 +58,7 @@ class InterfacePropertiesTests: XCTestCase {
         for address in ["fe80::", "fe80::1", "febf:ffff::1"] {
             XCTAssertTrue(interface(.ipv6, address: address).isLinkLocal, address)
         }
-        for address in ["fe7f:ffff::1", "fec0::1", "ff02::1", "2001:db8::1", "::1"] {
+        for address in ["fe7f:ffff::1", "fec0::1", "ff02::1", "ff80::1", "2001:db8::1", "::1"] {
             XCTAssertFalse(interface(.ipv6, address: address).isLinkLocal, address)
         }
     }
@@ -130,6 +130,7 @@ class InterfacePropertiesTests: XCTestCase {
 
         XCTAssertEqual(description(running: true, up: true), "Interface name:en0 family:ipv4 ip:192.0.2.10 (up) (running)")
         XCTAssertEqual(description(running: false, up: false), "Interface name:en0 family:ipv4 ip:192.0.2.10 (down) (not running)")
+        XCTAssertEqual(interface(.ipv4, address: nil).debugDescription, "Interface name:en0 family:ipv4 (up) (running)")
     }
 
     /// The example of the article about the platforms. It is here because only the library can set a destination address.

@@ -100,6 +100,75 @@ class SourceCompatibilityTests: XCTestCase {
         XCTAssertEqual(FamilyRow(name: "en0", family: .ipv6).family, .ipv6)
     }
 
+    /// Clients can override every property that is declared `open`. This does not compile if one of them becomes `public`.
+    func testEveryOpenPropertyCanBeOverridden() {
+        class Subclass: Interface {
+            override var addressBytes: [UInt8]? { return [1] }
+            override var prefixLength: Int? { return 1 }
+            override var isLinkLocal: Bool { return true }
+            override var scopedAddress: String? { return "scoped" }
+            override var stableID: String { return "stable" }
+            override var isRunning: Bool { return false }
+            override var isUp: Bool { return false }
+            override var isLoopback: Bool { return true }
+            override var isPointToPoint: Bool { return true }
+            override var supportsMulticast: Bool { return false }
+            override var description: String { return "description" }
+            override var debugDescription: String { return "debug" }
+        }
+        // As an `Interface`, so that the values show that the properties of the subclass are used.
+        let interface: Interface = Subclass(name: "en0", family: .ipv4, address: "192.0.2.10", netmask: "255.255.255.0",
+                                            running: true, up: true, loopback: false, multicastSupported: true,
+                                            broadcastAddress: nil)
+
+        XCTAssertEqual(interface.addressBytes ?? [], [1])
+        XCTAssertEqual(interface.prefixLength, 1)
+        XCTAssertTrue(interface.isLinkLocal)
+        XCTAssertEqual(interface.scopedAddress, "scoped")
+        XCTAssertEqual(interface.stableID, "stable")
+        XCTAssertFalse(interface.isRunning)
+        XCTAssertFalse(interface.isUp)
+        XCTAssertTrue(interface.isLoopback)
+        XCTAssertTrue(interface.isPointToPoint)
+        XCTAssertFalse(interface.supportsMulticast)
+        XCTAssertEqual(interface.description, "description")
+        XCTAssertEqual(interface.debugDescription, "debug")
+    }
+
+    /// `id` is a variable. This does not compile if it becomes a constant.
+    func testIdCanBeAssigned() {
+        let interface = Interface.createTestDummy("en0", family: .ipv4, address: "192.0.2.10", multicastSupported: true, broadcastAddress: nil)
+        let id = UUID()
+
+        interface.id = id
+
+        XCTAssertEqual(interface.id, id)
+    }
+
+    /// With the type written out, this only compiles as long as the function has exactly these parameters. One more with
+    /// a default value would not break a call, but it breaks code like this.
+    func testTestDummyAsFunctionValue() {
+        let make: (String, Interface.Family, String, Bool, String?) -> Interface = Interface.createTestDummy
+        let interface = make("en0", .ipv6, "2001:db8::1", false, nil)
+
+        XCTAssertEqual(interface.name, "en0")
+        XCTAssertEqual(interface.family, .ipv6)
+        XCTAssertFalse(interface.supportsMulticast)
+    }
+
+    /// A `switch` without `default` only compiles as long as the family has exactly these cases.
+    func testFamilyHasThreeCases() {
+        func number(of family: Interface.Family) -> Int {
+            switch family {
+            case .ipv4: return 4
+            case .ipv6: return 6
+            case .other: return 0
+            }
+        }
+
+        XCTAssertEqual([Interface.Family.ipv4, .ipv6, .other].map(number), [4, 6, 0])
+    }
+
     /// Clients decide about these conformances themselves.
     func testInterfaceIsNeitherHashableNorSendable() {
         func isSendable<T>(_ type: T.Type) -> Bool { return false }
@@ -108,7 +177,10 @@ class SourceCompatibilityTests: XCTestCase {
 
         XCTAssertFalse(interface is any Hashable)
         XCTAssertTrue(isSendable(String.self))
+        // Swift 5.9 calls the function for `Sendable` types also for a type that is not `Sendable`, so it cannot check this.
+        #if compiler(>=5.10)
         XCTAssertFalse(isSendable(Interface.self))
+        #endif
     }
 
     func testFamilies() {

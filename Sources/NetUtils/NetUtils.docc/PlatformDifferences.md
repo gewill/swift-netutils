@@ -14,7 +14,7 @@ The library uses the same system functions everywhere, but the systems do not re
 | iOS | 15 | Built |
 | Mac Catalyst | 15 | Built |
 | tvOS | 15 | Built |
-| Linux with glibc | - | Built and tested with Swift 5.10 and 6.4 |
+| Linux with glibc | - | Built and tested with Swift 5.9, 5.10 and 6.4 |
 
 The package manifest does not declare watchOS and visionOS, and they are not checked. Other platforms are not
 supported. The source code imports either Darwin or Glibc, so it does not compile without one of them.
