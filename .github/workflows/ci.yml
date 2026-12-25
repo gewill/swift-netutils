@@ -8,6 +8,8 @@ on:
   pull_request:
     branches: [ "master" ]
     paths-ignore: [ "CHANGELOG", "LICENSE.txt" ]
+  # Starts a run by hand, for example for a commit that has none because of paths-ignore.
+  workflow_dispatch:
 
 permissions:
   contents: read
