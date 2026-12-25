@@ -143,7 +143,7 @@ let sorted = interfaces.sorted { first, second in
 - **有地址不等于能连通。** `isUp` 和 `isRunning` 都不能说明能否连上某台服务器。在 macOS 上，没有链路的接口，`isRunning` 也可能为 true。
 - **返回顺序不固定。** 如果需要固定的顺序，请自行排序。
 - **`Interface` 没有实现 `Equatable`、`Hashable` 和 `Comparable`**，因为两个接口怎样才算相等，取决于你的 App。它也不是 `Sendable`，要在其他任务中使用，请复制所需的值。
-- **地址可能是个人数据。** 写入日志之前，请先想想是否真的需要。`stableID` 里也包含地址。
+- **地址可能是个人数据。** 写入日志之前，请先想想是否真的需要。`stableID` 里也包含地址，直接打印接口数组得到的文本里同样包含地址。
 - **Linux 略有不同。** 例如，地址可以带有 `eth0:1` 这样的标签，这时 `name` 就是这个标签。
 
 ## 文档

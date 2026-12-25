@@ -160,7 +160,8 @@ let sorted = interfaces.sorted { first, second in
   depends on your app when two interfaces are equal. It is not `Sendable`
   either, so copy the values that you need in another task.
 - **Addresses can be personal data.** Think about whether you need them before
-  you write them to a log. `stableID` contains the address too.
+  you write them to a log. `stableID` contains the address too, and so does the
+  text that you get when you print an array of interfaces.
 - **Linux is a bit different.** For example, an address can have a label like
   `eth0:1`, which is its `name` then.
 

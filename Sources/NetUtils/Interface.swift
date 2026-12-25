@@ -708,8 +708,11 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
     /**
      * The interface name, the same as ``name``.
      *
-     * You get this text if you print an interface or use it in a string. It does not contain the address, so you cannot use
-     * it to tell several addresses of an interface apart.
+     * You get this text if you print a single interface or use it in a string. It does not contain the address, so you
+     * cannot use it to tell several addresses of an interface apart.
+     *
+     * - Important: If you print an array, an Optional or another value that contains interfaces, Swift uses
+     *   ``debugDescription`` for them. That text contains the address.
      */
     open var description: String { return name }
     
