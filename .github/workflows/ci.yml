@@ -23,7 +23,9 @@ concurrency:
 jobs:
   apple:
     name: Test on macOS, build for Apple platforms
-    runs-on: macos-latest
+    # macos-latest has Apple silicon, and in about half of our runs none of these machines was free for 15 minutes. The
+    # tests do not run on arm64 here, see RELEASING.md. The builds below still compile for arm64.
+    runs-on: macos-26-intel
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7

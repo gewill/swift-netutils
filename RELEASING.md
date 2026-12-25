@@ -27,9 +27,13 @@ Release a commit of `master` only if all jobs of the CI workflow passed for it:
 
 ### Test on the Other Platforms
 
-CI runs the tests on macOS and Linux only. For iOS, tvOS and Mac Catalyst it
-just builds the package. Run the tests there yourself, in a clean checkout of
-the commit:
+CI runs the tests on macOS and Linux only, and only on x86_64 processors. For
+iOS, tvOS and Mac Catalyst it just builds the package. Run the tests yourself on
+a Mac with Apple silicon, in a clean checkout of the commit:
+
+```bash
+swift test
+```
 
 ```bash
 xcodebuild test -scheme NetUtils -destination "platform=iOS Simulator,name=<simulator>"
