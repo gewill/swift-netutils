@@ -19,6 +19,14 @@ Unreleased
   and where Apple platforms and Linux differ.
 - Adds articles to the documentation: getting started, choosing an address,
   SwiftUI lists, testing, platform differences, and migrating from upstream.
+- Adds a landing page to the documentation and groups the members of
+  `Interface`.
+- The example that picks an address to show leaves out point-to-point
+  interfaces, such as the tunnel of a VPN.
+- Documents that `broadcastAddress` on Linux is the address of a peer, if an
+  IPv4 address has a peer and no broadcast address. This is the case since
+  version 4.4.0. Before, it was the address of the interface itself.
+- Documents that printing an array of interfaces shows their addresses.
 - Corrects the note about name clashes for version 4.4.0 below, and adds the
   known issues of that version.
 - README is reorganized, and there is a Chinese translation in README.zh-CN.md.
@@ -44,7 +52,9 @@ Version 4.4.0
 - No breaking changes, except for name clashes with the new properties. Rename
   your own property if it is declared in a subclass of `Interface`. If it is
   declared in an extension in another module than the code that uses it, rename
-  it if the compiler reports an ambiguous use.
+  it if the compiler reports an ambiguous use. If `Interface` gets it from an
+  extension of a protocol, also rename it: the property of the library replaces
+  it, and the compiler does not report that.
 - Known issues, both fixed in the version after this one:
   - A subclass of `Interface` in another module does not inherit convenience
     initializers, so code that uses one to create the subclass does not
