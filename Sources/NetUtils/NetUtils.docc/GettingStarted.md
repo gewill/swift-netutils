@@ -66,6 +66,21 @@ user refreshes a list.
 On Apple platforms, you can for example use `NWPathMonitor` of the Network framework to find out when to do that. It
 monitors the network path and not the addresses, so do not expect that it reports every change of an address.
 
+### Get the Type of an Interface
+
+The library does not report whether an interface is Wi-Fi, wired Ethernet or cellular. Do not derive that from the name:
+Wi-Fi is not `en0` on every device.
+
+On Apple platforms, the Network framework knows the type. The current path of an `NWPathMonitor` has a list of
+`availableInterfaces`. Each of them has a `type`, and its `index` is equal to the ``Interface/index`` of the same
+interface.
+
+That list only has the interfaces that are available to the path, so you do not find a type for every interface. For
+example, the loopback interface is not in the path of `NWPathMonitor()`. The same interface can be in the list more than
+once. A tunnel can be in it too, with the type `other`.
+
+The Network framework is not available on Linux.
+
 ### Handle an Empty Result
 
 The result is empty if the system function `getifaddrs` fails, and if there is no IPv4 or IPv6 address at all. The library

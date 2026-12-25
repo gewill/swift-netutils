@@ -76,7 +76,7 @@ let key = [interface.stableID, interface.netmask ?? "-", interface.destinationAd
 ``Interface/address`` never contains a zone in the result of ``Interface/allInterfaces()``, on any platform. There is only
 a difference for an interface that you create yourself with an address like `fe80::1%en0`:
 
-- On macOS, ``Interface/isLinkLocal`` is true. If the system has an interface with this name,
+- On Apple platforms, ``Interface/isLinkLocal`` is true. If the system has an interface with this name,
   ``Interface/addressBytes`` contains its index in the third and fourth byte, which are zero in the address itself.
 - On Linux, the address is not accepted. ``Interface/isLinkLocal`` is false, and ``Interface/addressBytes`` is `nil`.
 

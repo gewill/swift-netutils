@@ -449,8 +449,8 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
      * ``Family/other``.
      *
      * - Note: ``address`` has no zone in the result of ``allInterfaces()``. If you create an interface yourself with an
-     *   address like `fe80::1%en0`, this is true on macOS and false on Linux, because `inet_pton` accepts a zone on macOS
-     *   but not on Linux.
+     *   address like `fe80::1%en0`, this is true on Apple platforms and false on Linux, because only `inet_pton` of Apple
+     *   platforms accepts a zone.
      */
     open var isLinkLocal: Bool {
         guard let address = address, let bytes = Interface.bytes(of: address, family: family) else { return false }

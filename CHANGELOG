@@ -4,6 +4,11 @@ Unreleased
   another module can override them. That lets you test and preview code that
   groups interfaces by `index`, or that shows the address of the other end of a
   tunnel.
+- Documents how to find out the type of an interface, such as Wi-Fi or
+  cellular, with the Network framework on Apple platforms.
+- Corrects the documentation of `isLinkLocal`. If you create an interface with
+  an address that has a zone, the value is true on all Apple platforms, not only
+  on macOS.
 
 Version 4.4.1
 =============

@@ -63,6 +63,27 @@ class InterfacePropertiesTests: XCTestCase {
         }
     }
 
+    /// Only `inet_pton` of Apple platforms accepts a zone, as the article about the platforms says.
+    func testLinkLocalIPv6WithZone() {
+        #if os(Linux)
+        for zone in ["lo", "nonexistent0"] {
+            let interface = self.interface(.ipv6, address: "fe80::1%\(zone)")
+            XCTAssertFalse(interface.isLinkLocal, zone)
+            XCTAssertNil(interface.addressBytes, zone)
+        }
+        #else
+        for zone in ["lo0", "nonexistent0"] {
+            let interface = self.interface(.ipv6, address: "fe80::1%\(zone)")
+            XCTAssertTrue(interface.isLinkLocal, zone)
+            // The third and fourth byte are the index of the interface, or zero if there is no interface with this name.
+            let index = if_nametoindex(zone)
+            let start = [0xfe, 0x80, UInt8(truncatingIfNeeded: index >> 8), UInt8(truncatingIfNeeded: index)]
+            XCTAssertEqual(interface.addressBytes, start + [UInt8](repeating: 0, count: 11) + [1], zone)
+        }
+        XCTAssertNotEqual(if_nametoindex("lo0"), 0)
+        #endif
+    }
+
     func testLinkLocalWithoutUsableAddress() {
         XCTAssertFalse(interface(.ipv4, address: nil).isLinkLocal)
         XCTAssertFalse(interface(.ipv6, address: nil).isLinkLocal)
