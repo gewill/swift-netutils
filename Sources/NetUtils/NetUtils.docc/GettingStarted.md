@@ -13,7 +13,7 @@ In Xcode, choose File > Add Package Dependencies and enter `https://github.com/g
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/gewill/swift-netutils", from: "4.4.1")
+    .package(url: "https://github.com/gewill/swift-netutils", from: "4.5.0")
 ],
 targets: [
     .target(name: "YourTarget", dependencies: [

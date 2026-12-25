@@ -23,7 +23,7 @@ Release a commit of `master` only if all jobs of the CI workflow passed for it:
   run as failed. Run the job again until it has a result.
 - A commit that only changes `CHANGELOG` or `LICENSE.txt` has no run. Start one
   by hand while it is the latest commit of `master`:
-  `gh workflow run ci.yml --ref master`
+  `gh workflow run ci.yml -R gewill/swift-netutils --ref master`
 
 ### Test on the Other Platforms
 

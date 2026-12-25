@@ -12,7 +12,7 @@ there is 4.2.1. The first release here is 4.3.0, with the same module name and t
 Change the URL and the version of the dependency:
 
 ```swift
-.package(url: "https://github.com/gewill/swift-netutils", from: "4.4.1")
+.package(url: "https://github.com/gewill/swift-netutils", from: "4.5.0")
 ```
 
 The product is still called `NetUtils`, and the package is still called `swift-netutils`. You do not have to change your
