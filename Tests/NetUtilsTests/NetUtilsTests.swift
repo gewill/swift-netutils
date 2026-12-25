@@ -10,21 +10,34 @@ import NetUtils
 
 class NetUtilsTests: XCTestCase {
 
-    func testAllInterfaces() {
+    func testAllInterfaces() throws {
+        #if os(Linux)
+            let loopback = "lo"
+        #else
+            let loopback = "lo0"
+        #endif
+        // This asks the system and not the library, so a result without the loopback address is still a failure.
+        try XCTSkipUnless(entriesOfTheSystem().contains("\(loopback) IPv4"), "this machine has no IPv4 loopback address")
         let interfaces = Interface.allInterfaces()
         dumpInterfaces(interfaces: interfaces)
-        XCTAssertTrue(interfaces.count >= 2) /* at least loopback and ethernet */
+        XCTAssertTrue(interfaces.contains { $0.isLoopback && $0.address == "127.0.0.1" })
     }
 
-    func testNonLoopbackIPV4Interfaces() {
+    /// A machine without a network only has loopback addresses. `testOneResultForEveryAddressOfTheSystem` checks that the
+    /// library does not lose an address, so nothing is missed if this test is skipped.
+    func testNonLoopbackIPV4Interfaces() throws {
         let interfaces = Interface.allInterfaces()
         let filtered = interfaces.filter { ($0.family == .ipv4 && !$0.isLoopback) }
         dumpInterfaces(interfaces: filtered)
-        XCTAssertTrue(filtered.count >= 1)
+        try XCTSkipIf(filtered.isEmpty, "this machine has no IPv4 address except for loopback")
+        for interface in filtered {
+            XCTAssertEqual(interface.addressBytes?.count, 4, interface.name)
+        }
     }
 
     /// The index comes from the list of the system. It has to be the number that the system has for the name.
-    func testIndexIsTheNumberOfTheName() {
+    func testIndexIsTheNumberOfTheName() throws {
+        try XCTSkipIf(entriesOfTheSystem().isEmpty, "this machine has no addresses")
         // The interfaces can change between the two calls, so a difference only counts if it stays.
         var differences: [String] = []
         for _ in 0..<3 {
@@ -44,7 +57,7 @@ class NetUtilsTests: XCTestCase {
     /// nothing notices on Linux if it loses an entry. Whether this test notices entries that are merged depends on the
     /// machine, because that needs an interface with several addresses of a family. The tests with hand-made lists
     /// cover that case.
-    func testOneResultForEveryAddressOfTheSystem() {
+    func testOneResultForEveryAddressOfTheSystem() throws {
         // The interfaces can change between the two calls, so a difference only counts if it stays.
         var expected: [String] = []
         var actual: [String] = []
@@ -54,7 +67,7 @@ class NetUtilsTests: XCTestCase {
             if actual == expected { break }
         }
 
-        XCTAssertFalse(expected.isEmpty)
+        try XCTSkipIf(expected.isEmpty && actual.isEmpty, "this machine has no addresses")
         XCTAssertEqual(actual, expected)
     }
 

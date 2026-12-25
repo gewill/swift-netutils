@@ -37,7 +37,8 @@ class DocumentationExamplesTests: XCTestCase {
         XCTAssertFalse(ipv4.contains { $0.family == .ipv6 })
     }
 
-    func testGrouping() {
+    func testGrouping() throws {
+        try XCTSkipIf(Interface.allInterfaces().isEmpty, "this machine has no addresses")
         let interfaces = Interface.allInterfaces().filter { $0.index != nil }
         let addressesByIndex = Dictionary(grouping: interfaces, by: \.index)
 
