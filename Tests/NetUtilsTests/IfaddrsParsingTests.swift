@@ -77,6 +77,15 @@ class IfaddrsParsingTests: XCTestCase {
         XCTAssertEqual(Interface.extractAddress_ipv6(address), "2001:db8::1")
     }
 
+    func testIPv4ConversionFailureGivesNil() {
+        let fixture = IfaddrsFixture()
+        // getnameinfo fails for an address without a family.
+        var address = sockaddr()
+
+        XCTAssertNil(Interface.extractAddress_ipv4(&address))
+        XCTAssertEqual(Interface.extractAddress_ipv4(fixture.ipv4("192.0.2.10")), "192.0.2.10")
+    }
+
     func testFlags() {
         let fixture = IfaddrsFixture()
         fixture.add("lo0", flags: [IFF_UP, IFF_RUNNING, IFF_LOOPBACK, IFF_MULTICAST], address: fixture.ipv4("127.0.0.1"))
