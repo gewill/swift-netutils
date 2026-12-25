@@ -94,7 +94,8 @@ class DocumentationExamplesTests: XCTestCase {
 
     func firstIPv4Candidate(in interfaces: [Interface] = Interface.allInterfaces()) -> String? {
         return interfaces
-            .filter { $0.family == .ipv4 && $0.isUp && $0.isRunning && !$0.isLoopback && !$0.isLinkLocal }
+            .filter { $0.family == .ipv4 && $0.isUp && $0.isRunning }
+            .filter { !$0.isLoopback && !$0.isPointToPoint && !$0.isLinkLocal }
             .compactMap { $0.address }
             .first
     }
@@ -116,12 +117,17 @@ class DocumentationExamplesTests: XCTestCase {
             return Interface(name: "en0", family: family, address: address, netmask: nil, running: running, up: up,
                              loopback: loopback, multicastSupported: true, broadcastAddress: nil)
         }
+        class Tunnel: Interface {
+            override var isPointToPoint: Bool { return true }
+        }
         let interfaces = [
             interface(nil),
             interface("2001:db8::1", family: .ipv6),
             interface("192.0.2.1", running: false),
             interface("192.0.2.2", up: false),
             interface("127.0.0.1", loopback: true),
+            Tunnel(name: "utun0", family: .ipv4, address: "192.0.2.3", netmask: nil, running: true, up: true,
+                   loopback: false, multicastSupported: true, broadcastAddress: nil),
             interface("169.254.0.1"),
             interface("192.0.2.10"),
         ]

@@ -71,11 +71,14 @@ targets: [
 ```swift
 func firstIPv4Candidate(in interfaces: [Interface] = Interface.allInterfaces()) -> String? {
     return interfaces
-        .filter { $0.family == .ipv4 && $0.isUp && $0.isRunning && !$0.isLoopback && !$0.isLinkLocal }
+        .filter { $0.family == .ipv4 && $0.isUp && $0.isRunning }
+        .filter { !$0.isLoopback && !$0.isPointToPoint && !$0.isLinkLocal }
         .compactMap { $0.address }
         .first
 }
 ```
+
+第二个过滤条件还排除了点对点接口，例如 VPN 的隧道。手机的蜂窝连接也可能是点对点接口，如果也需要这些地址，请去掉这个条件。符合条件的地址仍可能不止一个；如果选中哪一个很重要，请让用户选择。
 
 ### 描述所在网络
 

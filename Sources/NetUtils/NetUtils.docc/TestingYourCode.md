@@ -14,7 +14,8 @@ Give your function a parameter for the interfaces. With a default value, the res
 ```swift
 func firstIPv4Candidate(in interfaces: [Interface] = Interface.allInterfaces()) -> String? {
     return interfaces
-        .filter { $0.family == .ipv4 && $0.isUp && $0.isRunning && !$0.isLoopback && !$0.isLinkLocal }
+        .filter { $0.family == .ipv4 && $0.isUp && $0.isRunning }
+        .filter { !$0.isLoopback && !$0.isPointToPoint && !$0.isLinkLocal }
         .compactMap { $0.address }
         .first
 }

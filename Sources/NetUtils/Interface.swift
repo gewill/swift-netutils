@@ -127,6 +127,9 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
      * - An interface that has neither an IPv4 nor an IPv6 address.
      * - Addresses of another kind, such as the link-level (MAC) address of an interface.
      *
+     * An IPv6 address is part of the result whatever its state is. It can be an address that the system still checks for
+     * duplicates, a deprecated one or a temporary one. The library does not report that state.
+     *
      * The result is a snapshot. It does not change when the network does, so call this function again to see changes. Every
      * call creates new instances with a new ``id``.
      *

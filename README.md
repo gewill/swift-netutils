@@ -79,11 +79,17 @@ result. This finds an IPv4 address that is a good candidate to show to a user:
 ```swift
 func firstIPv4Candidate(in interfaces: [Interface] = Interface.allInterfaces()) -> String? {
     return interfaces
-        .filter { $0.family == .ipv4 && $0.isUp && $0.isRunning && !$0.isLoopback && !$0.isLinkLocal }
+        .filter { $0.family == .ipv4 && $0.isUp && $0.isRunning }
+        .filter { !$0.isLoopback && !$0.isPointToPoint && !$0.isLinkLocal }
         .compactMap { $0.address }
         .first
 }
 ```
+
+The second filter also leaves out point-to-point interfaces, such as the tunnel
+of a VPN. The cellular connection of a phone can be one of them too, so remove
+that condition if you want these addresses as well. Several addresses can still
+match, so let the user choose if it matters which one you get.
 
 ### Describe the Network
 
