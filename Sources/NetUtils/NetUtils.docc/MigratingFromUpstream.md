@@ -38,7 +38,8 @@ No public API of 4.2.1 was removed or has a different signature. These results a
 
 If your code works around one of these problems, you can remove the workaround, with one exception. On Linux,
 ``Interface/broadcastAddress`` is still equal to ``Interface/address`` if no broadcast address is configured. Keep the code
-that compares the two.
+that compares the two. If such an address has a peer, the value is the address of the peer since version 4.4.0, and that
+comparison does not find it, see <doc:PlatformDifferences>.
 
 ### What Is New
 

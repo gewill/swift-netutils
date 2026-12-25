@@ -642,8 +642,11 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
      *
      * The value comes from the field `ifa_broadaddr` of `getifaddrs`, if the flag `IFF_BROADCAST` is set.
      *
-     * - Note: On Linux, an IPv4 address of an interface that supports broadcast can be configured without a broadcast
-     *   address. This is equal to ``address`` in that case, so compare the two before you send anything to it.
+     * - Note: On Linux, this is not always a broadcast address. An IPv4 address of an interface that supports broadcast can
+     *   be configured without one. The value is equal to ``address`` then. If the address has a peer instead, as in
+     *   `ip addr add 192.0.2.10 peer 192.0.2.20 dev eth0`, the value is the address of the peer. If you need a broadcast
+     *   address that you can rely on, compute it from ``address`` and ``netmask``. A network with a ``prefixLength`` of 31
+     *   or 32 has none.
      */
     public let broadcastAddress : String?
 

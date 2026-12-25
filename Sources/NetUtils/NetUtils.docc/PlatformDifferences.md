@@ -47,8 +47,14 @@ So do not use it to find out whether a cable is connected or Wi-Fi is joined.
 Linux allows an IPv4 address without a broadcast address on an interface that supports broadcast. The address itself is
 reported in that case, so ``Interface/broadcastAddress`` is equal to ``Interface/address``.
 
-Before version 4.4.0, this was the value for every address of such an interface on Linux, also for IPv6. That was a
-mistake in the library.
+Such an address can have an address for the other end instead, a peer, as in
+`ip addr add 192.0.2.10 peer 192.0.2.20 dev eth0`. Then the peer is reported, and ``Interface/broadcastAddress`` is the
+address of the peer. ``Interface/destinationAddress`` is `nil`, because the interface is not point-to-point. A comparison
+with ``Interface/address`` does not find this case. If you need a broadcast address that you can rely on, compute it from
+``Interface/address`` and ``Interface/netmask``. A network with a ``Interface/prefixLength`` of 31 or 32 has none.
+
+Before version 4.4.0, the value was the address itself for every address of such an interface on Linux, also for IPv6
+and for an address with a peer. That was a mistake in the library.
 
 ### The Same Address Several Times
 

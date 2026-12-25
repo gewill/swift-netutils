@@ -80,8 +80,11 @@ value in the result of ``Interface/allInterfaces()``:
 | Point-to-point | `nil` | The other end, `nil` if the system does not report it |
 | Loopback | `nil` | `nil` |
 
-Both can be equal to ``Interface/address``, so compare them before you use them. On Linux, this happens in these cases:
+Both can be equal to ``Interface/address``, so compare them before you use them. On Linux, for example, this happens in
+these cases:
 
 - ``Interface/broadcastAddress``, if an IPv4 address is configured without a broadcast address.
 - ``Interface/destinationAddress``, if an IPv4 address is added to a tunnel without an address for the other end. For an
   IPv6 address, the value is `nil` in that case.
+
+On Linux, ``Interface/broadcastAddress`` can also be the address of a peer, see <doc:PlatformDifferences>.

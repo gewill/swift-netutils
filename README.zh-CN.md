@@ -129,7 +129,7 @@ let sorted = interfaces.sorted { first, second in
 | **网络** | |
 | `netmask` | 掩码，例如 `255.255.255.0` |
 | `prefixLength` | 掩码的长度，例如 24；掩码缺失、无效或不连续时为 `nil` |
-| `broadcastAddress` | IPv4 网络的广播地址 |
+| `broadcastAddress` | IPv4 网络的广播地址；在 Linux 上可能与 `address` 相同，也可能是对端（peer）的地址 |
 | `destinationAddress` | 点对点接口的对端地址，可能与 `address` 相同 |
 | **标识** | |
 | `id` | 每个实例都不同 |
@@ -156,7 +156,7 @@ let sorted = interfaces.sorted { first, second in
 不同之处：
 
 - 系统返回没有地址的条目，或者地址无法转换为文本时，`allInterfaces()` 不再崩溃。
-- 在 Linux 上，`broadcastAddress` 是接口的广播地址，不再是接口自己的地址；只有没配置广播地址时，两者才相同。
+- 在 Linux 上，`broadcastAddress` 是接口的广播地址，不再是接口自己的地址。没有配置广播地址时，它仍与接口自己的地址相同；此时如果这个地址配置了对端（peer），它就是对端的地址。
 - `Interface` 增加了一些属性。如果你自己的代码已经声明了同名属性，可能需要改名。
 - 需要 Swift 5.9，以及[上文](#平台要求)列出的平台版本。
 - 只能通过 Swift Package Manager 安装。没有 podspec，也不支持 Carthage。

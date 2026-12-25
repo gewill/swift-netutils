@@ -138,7 +138,7 @@ let sorted = interfaces.sorted { first, second in
 | **Network** | |
 | `netmask` | The netmask, for example `255.255.255.0` |
 | `prefixLength` | The length of the netmask, for example 24; `nil` if the netmask is missing, not valid or not contiguous |
-| `broadcastAddress` | The broadcast address of an IPv4 network |
+| `broadcastAddress` | The broadcast address of an IPv4 network; on Linux, it can be equal to `address` or be the address of a peer |
 | `destinationAddress` | The address of the other end of a point-to-point interface; can be equal to `address` |
 | **Identity** | |
 | `id` | New for every instance |
@@ -177,8 +177,8 @@ What is different:
 - `allInterfaces()` does not crash anymore if the system returns an entry without
   an address, or if an address cannot be converted to text.
 - On Linux, `broadcastAddress` is the broadcast address of the interface, and not
-  the address of the interface itself. It is only equal to that if no broadcast
-  address is configured.
+  the address of the interface itself. If no broadcast address is configured, it
+  is still equal to that, or it is the address of a peer if the address has one.
 - `Interface` has more properties. If your own code already declares a property
   with the same name, you may have to rename it.
 - The package needs Swift 5.9 and the platform versions [above](#requirements).
