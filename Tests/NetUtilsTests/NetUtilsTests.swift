@@ -40,6 +40,45 @@ class NetUtilsTests: XCTestCase {
         XCTAssertEqual(differences, [])
     }
 
+    /// The public function has one result for each IPv4 and IPv6 entry of the system, in the same order. Without this,
+    /// nothing notices on Linux if it loses an entry. Whether this test notices entries that are merged depends on the
+    /// machine, because that needs an interface with several addresses of a family. The tests with hand-made lists
+    /// cover that case.
+    func testOneResultForEveryAddressOfTheSystem() {
+        // The interfaces can change between the two calls, so a difference only counts if it stays.
+        var expected: [String] = []
+        var actual: [String] = []
+        for _ in 0..<3 {
+            actual = Interface.allInterfaces().map { "\($0.name) \($0.family.toString())" }
+            expected = entriesOfTheSystem()
+            if actual == expected { break }
+        }
+
+        XCTAssertFalse(expected.isEmpty)
+        XCTAssertEqual(actual, expected)
+    }
+
+    /// The name and the family of every entry of `getifaddrs` with an IPv4 or IPv6 address. They contain no address, so
+    /// that the message of a failure can be shared.
+    private func entriesOfTheSystem() -> [String] {
+        var list: UnsafeMutablePointer<ifaddrs>? = nil
+        guard getifaddrs(&list) == 0 else { return [] }
+        defer { freeifaddrs(list) }
+        var entries: [String] = []
+        var current = list
+        while let entry = current {
+            if let name = entry.pointee.ifa_name, let address = entry.pointee.ifa_addr {
+                if address.pointee.sa_family == sa_family_t(AF_INET) {
+                    entries.append("\(String(cString: name)) IPv4")
+                } else if address.pointee.sa_family == sa_family_t(AF_INET6) {
+                    entries.append("\(String(cString: name)) IPv6")
+                }
+            }
+            current = entry.pointee.ifa_next
+        }
+        return entries
+    }
+
     func testCreateDummyInterface() {
         let i = Interface.createTestDummy("dummyInterface", family: .ipv4, address: "192.0.2.10", multicastSupported: false, broadcastAddress: "192.0.2.255")
         XCTAssertEqual(i.name, "dummyInterface")
