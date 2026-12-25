@@ -108,7 +108,10 @@ class SourceCompatibilityTests: XCTestCase {
 
         XCTAssertFalse(interface is any Hashable)
         XCTAssertTrue(isSendable(String.self))
+        // Swift 5.9 calls the function for `Sendable` types also for a type that is not `Sendable`, so it cannot check this.
+        #if compiler(>=5.10)
         XCTAssertFalse(isSendable(Interface.self))
+        #endif
     }
 
     func testFamilies() {
