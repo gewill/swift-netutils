@@ -1,12 +1,27 @@
 Unreleased
 ==========
+- Fixes subclasses of `Interface` in other modules. Since version 4.4.0, they
+  did not inherit convenience initializers, also not the ones that you declare
+  yourself in an extension of `Interface`. Code that created a subclass with
+  such an initializer did not compile.
+- `Interface.allInterfaces()` is as fast as in version 4.3.0 again. Since
+  version 4.4.0, it looked up `index` with `if_nametoindex` for every address.
+  On Apple platforms, that function reads the complete list of interfaces each
+  time. `index` now comes from the list that `getifaddrs` returns, so it is
+  also from the same moment as the address.
+- `Interface.Family` is `Sendable`. If you declared this conformance yourself,
+  the compiler now warns that it is redundant. Remove your declaration.
+- A statically linked executable for Linux that uses the library is much
+  smaller. The library no longer uses a function of Foundation to search an
+  address for a zone.
 - Documents every public symbol in detail: what the value is, when it is `nil`,
   and where Apple platforms and Linux differ.
 - Adds articles to the documentation: getting started, choosing an address,
   SwiftUI lists, testing, platform differences, and migrating from upstream.
-- Corrects the note about name clashes for version 4.4.0 below.
+- Corrects the note about name clashes for version 4.4.0 below, and adds the
+  known issues of that version.
 - README is reorganized, and there is a Chinese translation in README.zh-CN.md.
-- No changes to the code of the library.
+- No breaking changes.
 
 Version 4.4.0
 =============
@@ -29,6 +44,12 @@ Version 4.4.0
   your own property if it is declared in a subclass of `Interface`. If it is
   declared in an extension in another module than the code that uses it, rename
   it if the compiler reports an ambiguous use.
+- Known issues, both fixed in the version after this one:
+  - A subclass of `Interface` in another module does not inherit convenience
+    initializers, so code that uses one to create the subclass does not
+    compile.
+  - `allInterfaces()` is slower than in version 4.3.0, about 16 times on a Mac
+    with 21 addresses.
 
 Version 4.3.0
 =============
