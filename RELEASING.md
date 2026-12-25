@@ -49,7 +49,7 @@ of a version. If a release has a problem, release a new version.
 
 ## After the Release
 
-- In `.github/workflows/ci.yml`, replace the baselines of the API check with the
+- In `.github/workflows/ci.yml`, replace the baseline of the API check with the
   new version.
 - Check that the [Swift Package Index][spi] lists the new version, and that its
   builds and its documentation succeeded.

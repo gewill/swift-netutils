@@ -58,19 +58,11 @@ jobs:
         run: swift test
       - name: Check the API for breaking changes
         if: matrix.swift == '6.4'
-        # The baselines are releases. 4.4.0 is the latest one. 4.3.0 is the last one in which a subclass inherits the
-        # convenience initializers, and it stays in the list until a release has the fix for that.
+        # The baseline is the latest release. RELEASING.md says when to replace it.
         run: |
           # The files belong to another user than the one of the container, and git refuses such a repository.
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          # Every baseline is checked, also after one of them failed.
-          status=0
-          for baseline in 4.3.0 4.4.0; do
-            echo "::group::Compared with $baseline"
-            swift package diagnose-api-breaking-changes "$baseline" || status=1
-            echo "::endgroup::"
-          done
-          exit $status
+          swift package diagnose-api-breaking-changes 4.4.1
 
   swift6:
     name: Build in Swift 6 language mode
