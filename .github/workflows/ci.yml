@@ -23,7 +23,7 @@ jobs:
     name: Test on macOS, build for Apple platforms
     runs-on: macos-latest
     timeout-minutes: 15
-    steps:
+    steps: &apple-steps
       - uses: actions/checkout@v7
       - name: Test
         run: swift test
@@ -38,6 +38,17 @@ jobs:
       - name: Build the documentation
         # A warning of DocC fails the step, for example a link to a symbol that does not exist.
         run: xcodebuild docbuild -quiet -scheme NetUtils -destination "generic/platform=macOS" -derivedDataPath .build/xcode CODE_SIGNING_ALLOWED=NO OTHER_DOCC_FLAGS=--warnings-as-errors
+
+  apple-xcode-27:
+    name: Test on macOS, build for Apple platforms (Xcode 27)
+    # The image of `macos-latest` only has Xcode 26. `xcode-27` is a standard runner too, so it is free for a public repository.
+    runs-on: xcode-27
+    timeout-minutes: 15
+    env:
+      # The newest Xcode of the image that is not a release candidate.
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    # The same steps as in the job above.
+    steps: *apple-steps
 
   linux:
     name: Test on Linux (Swift ${{ matrix.swift }})
