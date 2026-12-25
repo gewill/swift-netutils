@@ -470,7 +470,9 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
      */
     open var scopedAddress: String? {
         // On Darwin, inet_pton accepts a zone, so an address that already has one can be link-local here.
-        guard let address = address, family == .ipv6, isLinkLocal, !address.contains("%") else { return self.address }
+        // The search is for a Character and not for a String. That is the function of the standard library, and the
+        // other one is from Foundation, which makes a statically linked executable for Linux much larger.
+        guard let address = address, family == .ipv6, isLinkLocal, !address.contains("%" as Character) else { return self.address }
         return "\(address)%\(name)"
     }
 
