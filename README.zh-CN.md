@@ -51,7 +51,7 @@ utun0 IPv6 2001:db8::1
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/gewill/swift-netutils", from: "4.4.0")
+    .package(url: "https://github.com/gewill/swift-netutils", from: "4.4.1")
 ],
 targets: [
     .target(name: "MyApp", dependencies: [

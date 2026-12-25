@@ -1,5 +1,5 @@
-Unreleased
-==========
+Version 4.4.1
+=============
 - Fixes subclasses of `Interface` in other modules. Since version 4.4.0, they
   did not inherit convenience initializers, also not the ones that you declare
   yourself in an extension of `Interface`. Code that created a subclass with
@@ -30,6 +30,9 @@ Unreleased
 - Corrects the note about name clashes for version 4.4.0 below, and adds the
   known issues of that version.
 - README is reorganized, and there is a Chinese translation in README.zh-CN.md.
+- `dump`, `Mirror` and the debugger show the values of `index` and
+  `destinationAddress` under the names `indexValue` and
+  `destinationAddressValue`.
 - No breaking changes.
 
 Version 4.4.0
@@ -55,7 +58,7 @@ Version 4.4.0
   it if the compiler reports an ambiguous use. If `Interface` gets it from an
   extension of a protocol, also rename it: the property of the library replaces
   it, and the compiler does not report that.
-- Known issues, both fixed in the version after this one:
+- Known issues, both fixed in version 4.4.1:
   - A subclass of `Interface` in another module does not inherit convenience
     initializers, so code that uses one to create the subclass does not
     compile.
