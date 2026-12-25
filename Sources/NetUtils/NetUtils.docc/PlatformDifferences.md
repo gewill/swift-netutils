@@ -25,7 +25,12 @@ The package needs Swift 5.9 or later, and it builds in the Swift 5 language mode
 
 On Linux, an IPv4 address can have a label, such as `eth0:1` for an address of `eth0`. The system reports the label
 instead of the interface name, and so does ``Interface/name``. An address of the same interface without a label has the name
-`eth0`. ``Interface/index`` is the same for all of them.
+`eth0`. ``Interface/index`` is the same for all of them, if the label has this form: the interface name, a colon and more
+text.
+
+The system also accepts other labels. ``Interface/index`` is `nil` for an address with such a label. There is one
+exception: if the label is the name of another interface, alone or with a colon and more text behind it, the value is the
+index of that other interface.
 
 The label is also part of ``Interface/stableID``, so that value changes if the label changes.
 

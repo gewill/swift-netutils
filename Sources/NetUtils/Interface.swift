@@ -579,7 +579,8 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
      * interface from it. Use properties like ``isLoopback`` and ``isPointToPoint`` instead.
      *
      * Several instances have the same name if the interface has several addresses. On Linux, an IPv4 address can have a label,
-     * such as `eth0:1`. The name is that label then, so use ``index`` to find the addresses that belong together.
+     * such as `eth0:1`. The name is that label then, so use ``index`` to find the addresses that belong together. That works
+     * for a label of this form, see <doc:PlatformDifferences>.
      *
      * The value comes from the field `ifa_name` of `getifaddrs`.
      */
@@ -672,9 +673,8 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
     /**
      * The number that the system uses for the interface.
      *
-     * All addresses of an interface have the same index, unless it is nil for some of them because the lookup failed. So you
-     * can use it to find the ones that belong together. Leave out the instances without an index, because they can be of
-     * different interfaces:
+     * All addresses of an interface have the same index, unless it is nil for some of them. So you can use it to find the
+     * ones that belong together. Leave out the instances without an index, because they can be of different interfaces:
      *
      * ```swift
      * let interfaces = Interface.allInterfaces().filter { $0.index != nil }
@@ -688,6 +688,9 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
      * name either. That can happen on Linux: for an address with a label, and for an interface without a link-level
      * address, like a tunnel, that was removed while the list was created. It is also nil for every interface that you
      * create yourself.
+     *
+     * On Linux, an address with an unusual label can also have the index of another interface, see
+     * <doc:PlatformDifferences>.
      *
      * The value comes from the link-level address that `getifaddrs` lists for the interface, so it is from the same
      * moment as the address. If the list has none for this ``name``, the value comes from `if_nametoindex`, called at the

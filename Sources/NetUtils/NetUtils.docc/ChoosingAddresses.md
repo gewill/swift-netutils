@@ -20,7 +20,7 @@ let addressesByIndex = Dictionary(grouping: interfaces, by: \.index)
 ```
 
 Grouping by ``Interface/name`` gives the same result on Apple platforms. On Linux, an IPv4 address can have a label that
-is reported as its name, see <doc:PlatformDifferences>.
+is reported as its name. An unusual label can also give it the index of another interface, see <doc:PlatformDifferences>.
 
 ### Pick a Kind of Address
 
