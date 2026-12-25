@@ -1,3 +1,10 @@
+Unreleased
+==========
+- `index` and `destinationAddress` of `Interface` are `open`, so a subclass in
+  another module can override them. That lets you test and preview code that
+  groups interfaces by `index`, or that shows the address of the other end of a
+  tunnel.
+
 Version 4.4.1
 =============
 - Fixes subclasses of `Interface` in other modules. Since version 4.4.0, they

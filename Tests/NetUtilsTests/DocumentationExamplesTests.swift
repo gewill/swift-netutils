@@ -146,14 +146,18 @@ class DocumentationExamplesTests: XCTestCase {
         XCTAssertNil(dummy.index)
     }
 
-    func testOverridingPointToPoint() {
+    func testOverridingPropertiesOfTunnel() {
         class TunnelInterface: Interface {
             override var isPointToPoint: Bool { return true }
+            override var destinationAddress: String? { return "198.51.100.2" }
+            override var index: UInt32? { return 7 }
         }
         let tunnel = TunnelInterface(name: "utun0", family: .ipv4, address: "198.51.100.1", netmask: nil, running: true,
                                      up: true, loopback: false, multicastSupported: true, broadcastAddress: nil)
 
         XCTAssertTrue(tunnel.isPointToPoint)
+        XCTAssertEqual(tunnel.destinationAddress, "198.51.100.2")
+        XCTAssertEqual(tunnel.index, 7)
     }
 
     func testZoneOfOwnInterface() {

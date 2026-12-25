@@ -235,7 +235,7 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
      *
      * The values are used as they are. They are not checked, and the system is not asked whether such an interface exists.
      * You cannot set all properties: ``isPointToPoint`` is always false, and ``destinationAddress`` and ``index`` are always
-     * nil.
+     * nil. Override them in a subclass if you need another value, see <doc:TestingYourCode>.
      *
      * ```swift
      * let interface = Interface(name: "en0", family: .ipv4, address: "192.0.2.10", netmask: "255.255.255.0",
@@ -660,7 +660,7 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
      * The address of the other end of a point-to-point interface, for example `198.51.100.2`.
      *
      * This is nil if ``isPointToPoint`` is false, and if the system does not report an address for the other end or it cannot
-     * be converted to text. It is also nil for every interface that you create yourself.
+     * be converted to text. It is also nil for an interface that you create yourself, unless you override it in a subclass.
      *
      * It can be equal to ``address``. On Linux, for example, this is the case for an IPv4 address that was added to a tunnel
      * without an address for the other end. For an IPv6 address, the value is nil in that case. So there is only a separate
@@ -668,7 +668,7 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
      *
      * The value comes from the field `ifa_dstaddr` of `getifaddrs`. Like ``address``, it has no zone.
      */
-    public var destinationAddress : String? { return destinationAddressValue }
+    open var destinationAddress : String? { return destinationAddressValue }
 
     /**
      * The number that the system uses for the interface.
@@ -686,8 +686,8 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
      *
      * This is nil if the list of the system has no number for the ``name`` and the system finds no interface with this
      * name either. That can happen on Linux: for an address with a label, and for an interface without a link-level
-     * address, like a tunnel, that was removed while the list was created. It is also nil for every interface that you
-     * create yourself.
+     * address, like a tunnel, that was removed while the list was created. It is also nil for an interface that you
+     * create yourself, unless you override it in a subclass.
      *
      * On Linux, an address with an unusual label can also have the index of another interface, see
      * <doc:PlatformDifferences>.
@@ -696,7 +696,7 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
      * moment as the address. If the list has none for this ``name``, the value comes from `if_nametoindex`, called at the
      * time that this instance was created.
      */
-    public var index : UInt32? { return indexValue }
+    open var index : UInt32? { return indexValue }
 
     // The values of the properties like `isRunning`, which a subclass can override.
     fileprivate let running : Bool

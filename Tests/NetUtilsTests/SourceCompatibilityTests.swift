@@ -113,6 +113,8 @@ class SourceCompatibilityTests: XCTestCase {
             override var isLoopback: Bool { return true }
             override var isPointToPoint: Bool { return true }
             override var supportsMulticast: Bool { return false }
+            override var destinationAddress: String? { return "destination" }
+            override var index: UInt32? { return 7 }
             override var description: String { return "description" }
             override var debugDescription: String { return "debug" }
         }
@@ -131,8 +133,37 @@ class SourceCompatibilityTests: XCTestCase {
         XCTAssertTrue(interface.isLoopback)
         XCTAssertTrue(interface.isPointToPoint)
         XCTAssertFalse(interface.supportsMulticast)
+        XCTAssertEqual(interface.destinationAddress, "destination")
+        XCTAssertEqual(interface.index, 7)
         XCTAssertEqual(interface.description, "description")
         XCTAssertEqual(interface.debugDescription, "debug")
+    }
+
+    /// The initializer has no parameters for these two. A subclass can give every instance its own values, and code that
+    /// groups by `index` uses them. A key path has to find the property of the subclass, too.
+    func testSubclassWithOwnIndexAndDestinationAddress() {
+        class Tunnel: Interface {
+            var ownIndex: UInt32?
+            var ownDestinationAddress: String?
+            override var index: UInt32? { return ownIndex }
+            override var destinationAddress: String? { return ownDestinationAddress }
+        }
+        func tunnel(_ name: String, index: UInt32, destinationAddress: String) -> Interface {
+            let tunnel = Tunnel(name: name, family: .ipv4, address: "198.51.100.1", netmask: nil, running: true, up: true,
+                                loopback: false, multicastSupported: true, broadcastAddress: nil)
+            tunnel.ownIndex = index
+            tunnel.ownDestinationAddress = destinationAddress
+            return tunnel
+        }
+        let interfaces = [
+            tunnel("utun0", index: 7, destinationAddress: "198.51.100.2"),
+            tunnel("utun0", index: 7, destinationAddress: "198.51.100.3"),
+            tunnel("utun1", index: 8, destinationAddress: "198.51.100.4"),
+        ]
+
+        XCTAssertEqual(interfaces.map { $0.destinationAddress }, ["198.51.100.2", "198.51.100.3", "198.51.100.4"])
+        XCTAssertEqual(Dictionary(grouping: interfaces, by: \.index).mapValues { $0.count }, [7: 2, 8: 1])
+        XCTAssertEqual(interfaces[0].stableID, interfaces[1].stableID)
     }
 
     /// `id` is a variable. This does not compile if it becomes a constant.
