@@ -7,13 +7,14 @@ Unreleased
 - `Interface.allInterfaces()` is as fast as in version 4.3.0 again. Since
   version 4.4.0, it looked up `index` with `if_nametoindex` for every address.
   On Apple platforms, that function reads the complete list of interfaces each
-  time. `index` now comes from the list that `getifaddrs` returns, so it is
-  also from the same moment as the address.
+  time. `index` now comes from the list that `getifaddrs` returns. On Linux,
+  the lookup by name remains for an address with a label and for an interface
+  without a link-level address, like a tunnel.
 - `Interface.Family` is `Sendable`. If you declared this conformance yourself,
   the compiler now warns that it is redundant. Remove your declaration.
-- A statically linked executable for Linux that uses the library is much
-  smaller. The library no longer uses a function of Foundation to search an
-  address for a zone.
+- A statically linked executable for Linux that uses the library is smaller.
+  With Swift 6.4, a small program is about 9 MB instead of 71 MB. The library
+  no longer uses a function of Foundation to search an address for a zone.
 - Documents every public symbol in detail: what the value is, when it is `nil`,
   and where Apple platforms and Linux differ.
 - Adds articles to the documentation: getting started, choosing an address,

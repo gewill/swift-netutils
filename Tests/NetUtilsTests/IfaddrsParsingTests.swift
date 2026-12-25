@@ -179,7 +179,9 @@ class IfaddrsParsingTests: XCTestCase {
         XCTAssertEqual(interfaces.map { $0.index }, [4242, 4242, nil, 7])
     }
 
-    func testLinkEntryWithoutNumberLeavesTheLookupByName() throws {
+    /// On Linux, the link-level entry of an interface without a link-level address has no address, for example the one
+    /// of a `tun` device.
+    func testLinkEntryWithoutNumberOrAddressLeavesTheLookupByName() throws {
         #if os(Linux)
             let loopback = "lo"
         #else
@@ -187,11 +189,15 @@ class IfaddrsParsingTests: XCTestCase {
         #endif
         let expected = if_nametoindex(loopback)
         try XCTSkipIf(expected == 0, "this machine has no \(loopback)")
-        let fixture = IfaddrsFixture()
-        fixture.add(loopback, address: fixture.link(index: 0))
-        fixture.add(loopback, address: fixture.ipv4("127.0.0.1"))
+        let withoutNumber = IfaddrsFixture()
+        withoutNumber.add(loopback, address: withoutNumber.link(index: 0))
+        withoutNumber.add(loopback, address: withoutNumber.ipv4("127.0.0.1"))
+        let withoutAddress = IfaddrsFixture()
+        withoutAddress.add(loopback, address: nil)
+        withoutAddress.add(loopback, address: withoutAddress.ipv4("127.0.0.1"))
 
-        XCTAssertEqual(Interface.interfaces(in: fixture.list).map { $0.index }, [expected])
+        XCTAssertEqual(Interface.interfaces(in: withoutNumber.list).map { $0.index }, [expected])
+        XCTAssertEqual(Interface.interfaces(in: withoutAddress.list).map { $0.index }, [expected])
     }
 
     func testPropertiesDerivedFromAddressAndNetmask() {

@@ -168,6 +168,9 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
      * number of the interface. Reading it here is much cheaper than `if_nametoindex`, which reads the complete list of
      * interfaces again for every call on Darwin.
      *
+     * On Linux, the entry has no address if the interface has no link-level address, like a `tun` device. Such an
+     * interface is not in the result, and neither is the label of an address.
+     *
      * Only the bytes of the number are read, at their position in the address. An entry can be shorter than the type
      * `sockaddr_dl` on Darwin, and Swift does not import the type `sockaddr_ll` on Linux.
      */
@@ -290,8 +293,9 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
         let broadcastValid : Bool = family == .ipv4 && ((flags & IFF_BROADCAST) == IFF_BROADCAST)
         let pointToPoint : Bool = ((flags & IFF_POINTOPOINT) == IFF_POINTOPOINT)
         let interfaceName = String(cString: name)
-        // An address with a label on Linux, such as `eth0:1`, has the label as its name, and the list has no link-level
-        // entry with that name. The system can look up a label of this form.
+        // The list does not have the number for every name. On Linux, an address with a label such as `eth0:1` has the
+        // label as its name, and an interface like a `tun` device has no link-level address. The system can look up
+        // these names.
         let index = linkIndexes[interfaceName] ?? if_nametoindex(name)
         self.init(name: interfaceName,
             family: family,
@@ -470,8 +474,9 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
      */
     open var scopedAddress: String? {
         // On Darwin, inet_pton accepts a zone, so an address that already has one can be link-local here.
-        // The search is for a Character and not for a String. That is the function of the standard library, and the
-        // other one is from Foundation, which makes a statically linked executable for Linux much larger.
+        // The search is for a Character and not for a String. That is the function of the standard library. The one
+        // for a String is from Foundation. With Swift 6.4, it made a small statically linked executable for Linux about
+        // 62 MB larger.
         guard let address = address, family == .ipv6, isLinkLocal, !address.contains("%" as Character) else { return self.address }
         return "\(address)%\(name)"
     }
@@ -671,11 +676,14 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
      * You also need it for system APIs that take an interface as a number, for example as `sin6_scope_id` of a
      * `sockaddr_in6`.
      *
-     * This is nil if the system reports no number for the ``name``, which can happen for an address with a label on Linux.
-     * It is also nil for every interface that you create yourself.
+     * This is nil if the list of the system has no number for the ``name`` and the system finds no interface with this
+     * name either. That can happen on Linux: for an address with a label, and for an interface without a link-level
+     * address, like a tunnel, that was removed while the list was created. It is also nil for every interface that you
+     * create yourself.
      *
-     * The value comes from the link-level entry that `getifaddrs` lists for every interface, so it is from the same
-     * moment as the address. If the list has no such entry with this ``name``, the value comes from `if_nametoindex`.
+     * The value comes from the link-level address that `getifaddrs` lists for the interface, so it is from the same
+     * moment as the address. If the list has none for this ``name``, the value comes from `if_nametoindex`, called at the
+     * time that this instance was created.
      */
     public var index : UInt32? { return indexValue }
 
