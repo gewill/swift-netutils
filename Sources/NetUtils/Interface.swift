@@ -221,29 +221,23 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
         self.loopback = loopback
         self.multicastSupported = multicastSupported
         self.broadcastAddress = broadcastAddress
-        self.pointToPoint = false
-        self.destinationAddress = nil
-        self.index = nil
     }
 
     /**
      * Creates an interface with all properties.
      *
      * This is not public, because a second public initializer makes an existing `let make = Interface.init` ambiguous.
+     *
+     * It is a convenience initializer, and the one above has to stay the only designated initializer. A subclass in
+     * another module only inherits convenience initializers if every designated initializer is public. That also applies
+     * to the convenience initializers that a client declares in an extension. In version 4.4.0, this one was a
+     * designated initializer, and such code of clients did not compile.
      */
-    init(name:String, family:Family, address:String?, netmask:String?, running:Bool, up:Bool, loopback:Bool, multicastSupported:Bool, broadcastAddress:String?, pointToPoint:Bool, destinationAddress:String?, index:UInt32?) {
-        self.name = name
-        self.family = family
-        self.address = address
-        self.netmask = netmask
-        self.running = running
-        self.up = up
-        self.loopback = loopback
-        self.multicastSupported = multicastSupported
-        self.broadcastAddress = broadcastAddress
+    convenience init(name:String, family:Family, address:String?, netmask:String?, running:Bool, up:Bool, loopback:Bool, multicastSupported:Bool, broadcastAddress:String?, pointToPoint:Bool, destinationAddress:String?, index:UInt32?) {
+        self.init(name: name, family: family, address: address, netmask: netmask, running: running, up: up, loopback: loopback, multicastSupported: multicastSupported, broadcastAddress: broadcastAddress)
         self.pointToPoint = pointToPoint
-        self.destinationAddress = destinationAddress
-        self.index = index
+        self.destinationAddressValue = destinationAddress
+        self.indexValue = index
     }
 
     /**
@@ -616,7 +610,7 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
      *
      * The value comes from the field `ifa_dstaddr` of `getifaddrs`. Like ``address``, it has no zone.
      */
-    public let destinationAddress : String?
+    public var destinationAddress : String? { return destinationAddressValue }
 
     /**
      * The number that the system uses for the interface.
@@ -638,15 +632,20 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
      *
      * The value comes from `if_nametoindex`, called at the time that this instance was created.
      */
-    public let index : UInt32?
-    
+    public var index : UInt32? { return indexValue }
+
     // The values of the properties like `isRunning`, which a subclass can override.
     fileprivate let running : Bool
     fileprivate let up : Bool
     fileprivate let loopback : Bool
     fileprivate let multicastSupported : Bool
-    fileprivate let pointToPoint : Bool
-    
+
+    // Only the initializer with all properties sets these three. They are variables with a default value so that it can
+    // be a convenience initializer. A client cannot set them: the properties for them have no setter.
+    fileprivate var pointToPoint : Bool = false
+    fileprivate var destinationAddressValue : String? = nil
+    fileprivate var indexValue : UInt32? = nil
+
     /**
      * The interface name, the same as ``name``.
      *

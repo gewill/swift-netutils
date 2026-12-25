@@ -69,5 +69,5 @@ class TunnelInterface: Interface {
 }
 ```
 
-You cannot override ``Interface/destinationAddress`` and ``Interface/index`` in this way, because they are constants. If
-your code depends on them, let it work with a type of your own that you create from an ``Interface``.
+You cannot override ``Interface/destinationAddress`` and ``Interface/index`` in this way, because they are not open for
+subclasses. If your code depends on them, let it work with a type of your own that you create from an ``Interface``.

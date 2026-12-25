@@ -75,6 +75,16 @@ class SourceCompatibilityTests: XCTestCase {
         XCTAssertEqual(interface.stableID, "en0/IPv6/fe80::1")
     }
 
+    /// Clients cannot set these two, also not through a key path.
+    func testIndexAndDestinationAddressAreReadOnly() {
+        let index: AnyKeyPath = \Interface.index
+        let destinationAddress: AnyKeyPath = \Interface.destinationAddress
+
+        XCTAssertFalse(index is WritableKeyPath<Interface, UInt32?>)
+        XCTAssertFalse(destinationAddress is WritableKeyPath<Interface, String?>)
+        XCTAssertTrue((\Interface.id as AnyKeyPath) is WritableKeyPath<Interface, UUID>)
+    }
+
     /// Clients decide about these conformances themselves.
     func testInterfaceIsNeitherHashableNorSendable() {
         func isSendable<T>(_ type: T.Type) -> Bool { return false }
