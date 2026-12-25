@@ -179,6 +179,11 @@ Replace the package URL with `https://github.com/gewill/swift-netutils`. The las
 release of the original is 4.2.1, and releases from 4.3.0 on are made here. No
 public API of 4.2.1 was removed or has a different signature.
 
+If another package that you depend on still uses the original URL, Swift Package
+Manager warns about a conflicting identity. It cannot resolve the packages if
+that package does not allow the version that you ask for. Update that package
+first.
+
 What is different:
 
 - `allInterfaces()` does not crash anymore if the system returns an entry without

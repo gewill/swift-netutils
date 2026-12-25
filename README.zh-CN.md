@@ -156,6 +156,8 @@ let sorted = interfaces.sorted { first, second in
 
 把包的 URL 换成 `https://github.com/gewill/swift-netutils` 即可。原仓库的最后一个版本是 4.2.1，从 4.3.0 起的版本都在这里发布。4.2.1 的公开 API 没有删除，签名也没有改变。
 
+如果你依赖的其他包仍在使用原仓库的 URL，Swift Package Manager 会警告 identity 冲突；如果那个包的版本要求不包含你指定的版本，依赖将无法解析，需要先更新那个包。
+
 不同之处：
 
 - 系统返回没有地址的条目，或者地址无法转换为文本时，`allInterfaces()` 不再崩溃。

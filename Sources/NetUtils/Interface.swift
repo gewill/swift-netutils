@@ -51,7 +51,9 @@ import Foundation
  *
  * - Note: A new version can add properties to this class. If a subclass already declares a member with the same name, it
  *   does not compile anymore until you rename that member. The same can happen if you declare a property with that name
- *   in an `extension` in one module and use it in another. An `extension` in the module that uses it keeps working.
+ *   in an `extension` in one module and use it in another. An `extension` in the module that uses it keeps working. If
+ *   `Interface` gets a property with that name from an `extension` of a protocol, the new property of the class replaces
+ *   it, and the compiler does not report that.
  */
 open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
     /**
