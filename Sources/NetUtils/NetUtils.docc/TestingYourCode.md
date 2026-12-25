@@ -62,16 +62,21 @@ You cannot give these properties a value when you create an interface:
 Properties that are computed from others work as usual, such as ``Interface/prefixLength``, ``Interface/isLinkLocal`` and
 ``Interface/scopedAddress``.
 
-To test how your code handles a tunnel, override the property in a subclass:
+To test how your code handles a tunnel, override the properties in a subclass:
 
 ```swift
 class TunnelInterface: Interface {
     override var isPointToPoint: Bool { return true }
+    override var destinationAddress: String? { return "198.51.100.2" }
+    override var index: UInt32? { return 7 }
 }
 ```
+
+Every instance of this class has the same values. If they have to be different, add variables to the subclass and return
+those. No other property is computed from these three, so nothing else changes when you override them.
 
 If your module isolates its code to the main actor by default, as the target of a new app in Xcode does, declare the
 subclass as `nonisolated class TunnelInterface`. Otherwise it does not compile, because ``Interface`` is not isolated.
 
-You cannot override ``Interface/destinationAddress`` and ``Interface/index`` in this way, because they are not open for
-subclasses. If your code depends on them, let it work with a type of your own that you create from an ``Interface``.
+Before version 4.5.0, you cannot override ``Interface/destinationAddress`` and ``Interface/index``, because they are not
+open for subclasses.
