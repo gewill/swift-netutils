@@ -300,5 +300,15 @@ class IfaddrsParsingTests: XCTestCase {
         XCTAssertEqual(interfaces.map { $0.netmask }, ["255.0.0.0", "255.255.0.0", "255.255.255.0", "255.255.255.252"])
         XCTAssertEqual(interfaces.map { $0.prefixLength }, [8, 16, 24, 30])
     }
+
+    /// The library may only read as much of an address as its `sa_len` tells. The test above does not notice if it reads
+    /// more, see `darwinIPv4Netmask`.
+    func testSocketLengthIsTheLengthInTheAddress() {
+        let fixture = IfaddrsFixture()
+        let netmasks = ["255.0.0.0", "255.255.0.0", "255.255.255.0", "255.255.255.252"].map(fixture.darwinIPv4Netmask)
+
+        XCTAssertEqual(netmasks.map { socketLength4($0) }, [5, 6, 7, 8])
+        XCTAssertEqual(socketLength4(fixture.ipv4("192.0.2.10")), 16)
+    }
     #endif
 }

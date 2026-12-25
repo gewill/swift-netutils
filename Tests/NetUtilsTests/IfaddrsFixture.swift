@@ -101,7 +101,9 @@ final class IfaddrsFixture {
         let length = (0..<MemoryLayout<sockaddr_in>.size).last { bytes[$0] != 0 }.map { $0 + 1 } ?? 0
         precondition(length > 4, "the kernel reports an all-zero netmask differently")
         netmask.pointee.sa_len = UInt8(length)
-        // What follows the slot belongs to the next address and must not end up in the result.
+        // What follows the slot belongs to the next address. Here these bytes are in `sin_zero`, which `getnameinfo` does not
+        // read. So the text of the netmask is correct even if the library ignores the shortened length, and a test has to
+        // check that length on its own.
         for index in ((length + 3) / 4 * 4)..<MemoryLayout<sockaddr_in>.size {
             bytes[index] = 0xAA
         }
