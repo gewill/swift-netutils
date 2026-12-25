@@ -85,6 +85,21 @@ class SourceCompatibilityTests: XCTestCase {
         XCTAssertTrue((\Interface.id as AnyKeyPath) is WritableKeyPath<Interface, UUID>)
     }
 
+    /// The article about SwiftUI tells clients to copy values into a type of their own to use them in another task.
+    /// In the Swift 6 language mode, this type only compiles as long as the family is `Sendable`.
+    struct FamilyRow: Sendable {
+        let name: String
+        let family: Interface.Family
+    }
+
+    func testFamilyIsSendable() {
+        func isSendable<T>(_ type: T.Type) -> Bool { return false }
+        func isSendable<T: Sendable>(_ type: T.Type) -> Bool { return true }
+
+        XCTAssertTrue(isSendable(Interface.Family.self))
+        XCTAssertEqual(FamilyRow(name: "en0", family: .ipv6).family, .ipv6)
+    }
+
     /// Clients decide about these conformances themselves.
     func testInterfaceIsNeitherHashableNorSendable() {
         func isSendable<T>(_ type: T.Type) -> Bool { return false }

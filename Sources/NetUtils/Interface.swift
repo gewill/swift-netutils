@@ -70,8 +70,10 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
      * The kind of an address: IPv4, IPv6 or another one.
      *
      * The raw values are numbers of this library. They are not the values of the system constants `AF_INET` and `AF_INET6`.
+     *
+     * The type is `Sendable`, so a type of your own that you use in another task or actor can contain it.
      */
-    public enum Family : Int {
+    public enum Family : Int, Sendable {
         /**
          * An IPv4 address such as `192.0.2.10`, `AF_INET` in system APIs. The raw value is 0.
          */
