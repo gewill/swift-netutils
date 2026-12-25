@@ -22,9 +22,14 @@ concurrency:
 # The time limits count from the moment that a job starts on a runner. The time that it waits for a runner does not count.
 jobs:
   apple:
-    name: Test on macOS, build for Apple platforms
-    runs-on: macos-latest
+    name: Test on macOS, build for Apple platforms (${{ matrix.runner }})
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 15
+    # Trial, not to be merged: how long does the same job wait for each of the two runners at the same time?
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ "macos-26-intel", "macos-latest" ]
     steps:
       - uses: actions/checkout@v7
       - name: Test
@@ -43,6 +48,8 @@ jobs:
 
   linux:
     name: Test on Linux (Swift ${{ matrix.swift }})
+    # Trial: every sample is a run of its own and does not need these jobs.
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 10
     strategy:
@@ -68,6 +75,8 @@ jobs:
 
   swift6:
     name: Build in Swift 6 language mode
+    # Trial: see above.
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 10
     container: swift:6.4
