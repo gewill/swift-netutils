@@ -162,6 +162,44 @@ class IfaddrsParsingTests: XCTestCase {
         XCTAssertEqual(Interface.interfaces(in: fixture.list).map { $0.index }, [expected, expected, nil])
     }
 
+    /// The names do not exist, so `if_nametoindex` cannot be the source of these values.
+    func testIndexComesFromLinkEntryOfTheList() {
+        let fixture = IfaddrsFixture()
+        fixture.add("nonexistent0", address: fixture.link(index: 4242))
+        fixture.add("nonexistent0", address: fixture.ipv4("192.0.2.10"))
+        fixture.add("nonexistent0", address: fixture.ipv6("2001:db8::1"))
+        fixture.add("nonexistent1", address: fixture.ipv4("192.0.2.11"))
+        // The systems list the link-level entry of an interface first, but the result does not depend on that.
+        fixture.add("nonexistent2", address: fixture.ipv4("192.0.2.12"))
+        fixture.add("nonexistent2", address: fixture.link(index: 7))
+
+        let interfaces = Interface.interfaces(in: fixture.list)
+
+        XCTAssertEqual(interfaces.map { $0.name }, ["nonexistent0", "nonexistent0", "nonexistent1", "nonexistent2"])
+        XCTAssertEqual(interfaces.map { $0.index }, [4242, 4242, nil, 7])
+    }
+
+    /// On Linux, the link-level entry of an interface without a link-level address has no address, for example the one
+    /// of a `tun` device.
+    func testLinkEntryWithoutNumberOrAddressLeavesTheLookupByName() throws {
+        #if os(Linux)
+            let loopback = "lo"
+        #else
+            let loopback = "lo0"
+        #endif
+        let expected = if_nametoindex(loopback)
+        try XCTSkipIf(expected == 0, "this machine has no \(loopback)")
+        let withoutNumber = IfaddrsFixture()
+        withoutNumber.add(loopback, address: withoutNumber.link(index: 0))
+        withoutNumber.add(loopback, address: withoutNumber.ipv4("127.0.0.1"))
+        let withoutAddress = IfaddrsFixture()
+        withoutAddress.add(loopback, address: nil)
+        withoutAddress.add(loopback, address: withoutAddress.ipv4("127.0.0.1"))
+
+        XCTAssertEqual(Interface.interfaces(in: withoutNumber.list).map { $0.index }, [expected])
+        XCTAssertEqual(Interface.interfaces(in: withoutAddress.list).map { $0.index }, [expected])
+    }
+
     func testPropertiesDerivedFromAddressAndNetmask() {
         let fixture = IfaddrsFixture()
         fixture.add("en0", address: fixture.ipv4("192.0.2.10"), netmask: fixture.ipv4("255.255.255.0"))

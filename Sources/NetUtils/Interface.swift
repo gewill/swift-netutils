@@ -70,8 +70,10 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
      * The kind of an address: IPv4, IPv6 or another one.
      *
      * The raw values are numbers of this library. They are not the values of the system constants `AF_INET` and `AF_INET6`.
+     *
+     * The type is `Sendable`, so a type of your own that you use in another task or actor can contain it.
      */
-    public enum Family : Int {
+    public enum Family : Int, Sendable {
         /**
          * An IPv4 address such as `192.0.2.10`, `AF_INET` in system APIs. The raw value is 0.
          */
@@ -148,14 +150,52 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
      */
     static func interfaces(in list: UnsafeMutablePointer<ifaddrs>?) -> [Interface] {
         var interfaces : [Interface] = []
+        let linkIndexes = Interface.linkIndexes(in: list)
         var ifaddrPtr = list
         while let entry = ifaddrPtr {
-            if let interface = Interface(data: entry.pointee) {
+            if let interface = Interface(data: entry.pointee, linkIndexes: linkIndexes) {
                 interfaces.append(interface)
             }
             ifaddrPtr = entry.pointee.ifa_next
         }
         return interfaces
+    }
+
+    /**
+     * The numbers of the interfaces by name, from the link-level entries of a list as returned by `getifaddrs`.
+     *
+     * The list has one such entry for every interface, which `allInterfaces()` does not report. Its address contains the
+     * number of the interface. Reading it here is much cheaper than `if_nametoindex`, which reads the complete list of
+     * interfaces again for every call on Darwin.
+     *
+     * On Linux, the entry has no address if the interface has no link-level address, like a `tun` device. Such an
+     * interface is not in the result, and neither is the label of an address.
+     *
+     * Only the bytes of the number are read, at their position in the address. An entry can be shorter than the type
+     * `sockaddr_dl` on Darwin, and Swift does not import the type `sockaddr_ll` on Linux.
+     */
+    private static func linkIndexes(in list: UnsafeMutablePointer<ifaddrs>?) -> [String: UInt32] {
+        var indexes : [String: UInt32] = [:]
+        var ifaddrPtr = list
+        while let entry = ifaddrPtr {
+            if let name = entry.pointee.ifa_name, let address = entry.pointee.ifa_addr {
+                #if os(Linux)
+                    // `int sll_ifindex` of a `sockaddr_ll`, behind `sll_family` and `sll_protocol` of two bytes each.
+                    if address.pointee.sa_family == sa_family_t(AF_PACKET) {
+                        let index = UnsafeRawPointer(address).loadUnaligned(fromByteOffset: 4, as: Int32.self)
+                        if index > 0 { indexes[String(cString: name)] = UInt32(index) }
+                    }
+                #else
+                    // `u_short sdl_index` of a `sockaddr_dl`, behind `sdl_len` and `sdl_family` of one byte each.
+                    if address.pointee.sa_family == sa_family_t(AF_LINK) {
+                        let index = UnsafeRawPointer(address).loadUnaligned(fromByteOffset: 2, as: UInt16.self)
+                        if index > 0 { indexes[String(cString: name)] = UInt32(index) }
+                    }
+                #endif
+            }
+            ifaddrPtr = entry.pointee.ifa_next
+        }
+        return indexes
     }
 
     /**
@@ -221,43 +261,43 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
         self.loopback = loopback
         self.multicastSupported = multicastSupported
         self.broadcastAddress = broadcastAddress
-        self.pointToPoint = false
-        self.destinationAddress = nil
-        self.index = nil
     }
 
     /**
      * Creates an interface with all properties.
      *
      * This is not public, because a second public initializer makes an existing `let make = Interface.init` ambiguous.
+     *
+     * It is a convenience initializer, and the one above has to stay the only designated initializer. A subclass in
+     * another module only inherits convenience initializers if every designated initializer is public. That also applies
+     * to the convenience initializers that a client declares in an extension. In version 4.4.0, this one was a
+     * designated initializer, and such code of clients did not compile.
      */
-    init(name:String, family:Family, address:String?, netmask:String?, running:Bool, up:Bool, loopback:Bool, multicastSupported:Bool, broadcastAddress:String?, pointToPoint:Bool, destinationAddress:String?, index:UInt32?) {
-        self.name = name
-        self.family = family
-        self.address = address
-        self.netmask = netmask
-        self.running = running
-        self.up = up
-        self.loopback = loopback
-        self.multicastSupported = multicastSupported
-        self.broadcastAddress = broadcastAddress
+    convenience init(name:String, family:Family, address:String?, netmask:String?, running:Bool, up:Bool, loopback:Bool, multicastSupported:Bool, broadcastAddress:String?, pointToPoint:Bool, destinationAddress:String?, index:UInt32?) {
+        self.init(name: name, family: family, address: address, netmask: netmask, running: running, up: up, loopback: loopback, multicastSupported: multicastSupported, broadcastAddress: broadcastAddress)
         self.pointToPoint = pointToPoint
-        self.destinationAddress = destinationAddress
-        self.index = index
+        self.destinationAddressValue = destinationAddress
+        self.indexValue = index
     }
 
     /**
      * Creates an Interface from one `getifaddrs` entry. Fails for an entry that `allInterfaces()` does not report:
      * one without a name or an address, or with an address of a family other than IPv4 or IPv6.
+     *
+     * - Parameter linkIndexes: The numbers of the interfaces of the same list by name, see `linkIndexes(in:)`.
      */
-    convenience init?(data:ifaddrs) {
+    convenience init?(data:ifaddrs, linkIndexes:[String: UInt32]) {
         guard let name = data.ifa_name, let family = Interface.extractFamily(data.ifa_addr) else { return nil }
         let flags = Flags(data.ifa_flags)
         // IPv6 has no broadcast. On Linux, an IPv6 entry with a peer has the peer's address in the same field.
         let broadcastValid : Bool = family == .ipv4 && ((flags & IFF_BROADCAST) == IFF_BROADCAST)
         let pointToPoint : Bool = ((flags & IFF_POINTOPOINT) == IFF_POINTOPOINT)
-        let index = if_nametoindex(name)
-        self.init(name: String(cString: name),
+        let interfaceName = String(cString: name)
+        // The list does not have the number for every name. On Linux, an address with a label such as `eth0:1` has the
+        // label as its name, and an interface like a `tun` device has no link-level address. The system can look up
+        // these names.
+        let index = linkIndexes[interfaceName] ?? if_nametoindex(name)
+        self.init(name: interfaceName,
             family: family,
             address: Interface.extractAddress(data.ifa_addr),
             netmask: Interface.extractAddress(data.ifa_netmask),
@@ -434,7 +474,10 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
      */
     open var scopedAddress: String? {
         // On Darwin, inet_pton accepts a zone, so an address that already has one can be link-local here.
-        guard let address = address, family == .ipv6, isLinkLocal, !address.contains("%") else { return self.address }
+        // The search is for a Character and not for a String. That is the function of the standard library. The one
+        // for a String is from Foundation. With Swift 6.4, it made a small statically linked executable for Linux about
+        // 62 MB larger.
+        guard let address = address, family == .ipv6, isLinkLocal, !address.contains("%" as Character) else { return self.address }
         return "\(address)%\(name)"
     }
 
@@ -616,7 +659,7 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
      *
      * The value comes from the field `ifa_dstaddr` of `getifaddrs`. Like ``address``, it has no zone.
      */
-    public let destinationAddress : String?
+    public var destinationAddress : String? { return destinationAddressValue }
 
     /**
      * The number that the system uses for the interface.
@@ -633,20 +676,29 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
      * You also need it for system APIs that take an interface as a number, for example as `sin6_scope_id` of a
      * `sockaddr_in6`.
      *
-     * This is nil if the system finds no interface with this name, for example because it was removed while the list was
-     * created, and if the lookup fails. It is also nil for every interface that you create yourself.
+     * This is nil if the list of the system has no number for the ``name`` and the system finds no interface with this
+     * name either. That can happen on Linux: for an address with a label, and for an interface without a link-level
+     * address, like a tunnel, that was removed while the list was created. It is also nil for every interface that you
+     * create yourself.
      *
-     * The value comes from `if_nametoindex`, called at the time that this instance was created.
+     * The value comes from the link-level address that `getifaddrs` lists for the interface, so it is from the same
+     * moment as the address. If the list has none for this ``name``, the value comes from `if_nametoindex`, called at the
+     * time that this instance was created.
      */
-    public let index : UInt32?
-    
+    public var index : UInt32? { return indexValue }
+
     // The values of the properties like `isRunning`, which a subclass can override.
     fileprivate let running : Bool
     fileprivate let up : Bool
     fileprivate let loopback : Bool
     fileprivate let multicastSupported : Bool
-    fileprivate let pointToPoint : Bool
-    
+
+    // Only the initializer with all properties sets these three. They are variables with a default value so that it can
+    // be a convenience initializer. A client cannot set them: the properties for them have no setter.
+    fileprivate var pointToPoint : Bool = false
+    fileprivate var destinationAddressValue : String? = nil
+    fileprivate var indexValue : UInt32? = nil
+
     /**
      * The interface name, the same as ``name``.
      *

@@ -10,9 +10,9 @@ single address.
 
 ### Group the Addresses of an Interface
 
-All addresses of an interface have the same ``Interface/index``. It is `nil` if the system cannot look it up, for example
-because the interface was removed while the list was created. Leave those instances out, because they can be of different
-interfaces:
+All addresses of an interface have the same ``Interface/index``. It is `nil` if the system reports no number for the name
+of an instance, which can happen on Linux, for example for an address with a label. Leave those instances out, because
+they can be of different interfaces:
 
 ```swift
 let interfaces = Interface.allInterfaces().filter { $0.index != nil }

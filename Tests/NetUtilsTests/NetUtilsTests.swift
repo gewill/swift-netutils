@@ -2,6 +2,11 @@
 
 import XCTest
 import NetUtils
+#if os(Linux)
+    import Glibc
+#else
+    import Darwin
+#endif
 
 class NetUtilsTests: XCTestCase {
 
@@ -16,6 +21,23 @@ class NetUtilsTests: XCTestCase {
         let filtered = interfaces.filter { ($0.family == .ipv4 && !$0.isLoopback) }
         dumpInterfaces(interfaces: filtered)
         XCTAssertTrue(filtered.count >= 1)
+    }
+
+    /// The index comes from the list of the system. It has to be the number that the system has for the name.
+    func testIndexIsTheNumberOfTheName() {
+        // The interfaces can change between the two calls, so a difference only counts if it stays.
+        var differences: [String] = []
+        for _ in 0..<3 {
+            let interfaces = Interface.allInterfaces()
+            XCTAssertFalse(interfaces.isEmpty)
+            differences = interfaces.filter { interface in
+                let expected = if_nametoindex(interface.name)
+                return interface.index != (expected == 0 ? nil : expected)
+            }.map { $0.name }
+            if differences.isEmpty { break }
+        }
+
+        XCTAssertEqual(differences, [])
     }
 
     func testCreateDummyInterface() {
