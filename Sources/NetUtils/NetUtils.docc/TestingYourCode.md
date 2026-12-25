@@ -70,5 +70,8 @@ class TunnelInterface: Interface {
 }
 ```
 
+If your module isolates its code to the main actor by default, as the target of a new app in Xcode does, declare the
+subclass as `nonisolated class TunnelInterface`. Otherwise it does not compile, because ``Interface`` is not isolated.
+
 You cannot override ``Interface/destinationAddress`` and ``Interface/index`` in this way, because they are not open for
 subclasses. If your code depends on them, let it work with a type of your own that you create from an ``Interface``.

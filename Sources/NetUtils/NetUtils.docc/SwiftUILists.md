@@ -104,3 +104,7 @@ struct AddressRow: Identifiable, Hashable, Sendable {
 
 Such a type is also a good model for the rows of a list, because it only contains what a row shows. Two values are equal
 if all of their properties are.
+
+If your module isolates its code to the main actor by default, as the target of a new app in Xcode does, declare the type
+as `nonisolated struct AddressRow`. Otherwise the compiler reports it when you create or compare the values outside the
+main actor: as a warning in the Swift 5 language mode, and as an error in the Swift 6 language mode.
