@@ -17,10 +17,12 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 
+# The time limits count from the moment that a job starts on a runner. The time that it waits for a runner does not count.
 jobs:
   apple:
     name: Test on macOS, build for Apple platforms
     runs-on: macos-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - name: Test
@@ -40,6 +42,7 @@ jobs:
   linux:
     name: Test on Linux (Swift ${{ matrix.swift }})
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
@@ -72,6 +75,7 @@ jobs:
   swift6:
     name: Build in Swift 6 language mode
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     container: swift:6.4
     # The package declares the Swift 5 language mode. This build keeps the code and the tests ready for Swift 6.
     steps:
