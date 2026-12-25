@@ -51,7 +51,9 @@ import Foundation
  *
  * - Note: A new version can add properties to this class. If a subclass already declares a member with the same name, it
  *   does not compile anymore until you rename that member. The same can happen if you declare a property with that name
- *   in an `extension` in one module and use it in another. An `extension` in the module that uses it keeps working.
+ *   in an `extension` in one module and use it in another. An `extension` in the module that uses it keeps working. If
+ *   `Interface` gets a property with that name from an `extension` of a protocol, the new property of the class replaces
+ *   it, and the compiler does not report that.
  */
 open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
     /**
@@ -126,6 +128,9 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
      *
      * - An interface that has neither an IPv4 nor an IPv6 address.
      * - Addresses of another kind, such as the link-level (MAC) address of an interface.
+     *
+     * An IPv6 address is part of the result whatever its state is. It can be an address that the system still checks for
+     * duplicates, a deprecated one or a temporary one. The library does not report that state.
      *
      * The result is a snapshot. It does not change when the network does, so call this function again to see changes. Every
      * call creates new instances with a new ``id``.
@@ -574,7 +579,8 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
      * interface from it. Use properties like ``isLoopback`` and ``isPointToPoint`` instead.
      *
      * Several instances have the same name if the interface has several addresses. On Linux, an IPv4 address can have a label,
-     * such as `eth0:1`. The name is that label then, so use ``index`` to find the addresses that belong together.
+     * such as `eth0:1`. The name is that label then, so use ``index`` to find the addresses that belong together. That works
+     * for a label of this form, see <doc:PlatformDifferences>.
      *
      * The value comes from the field `ifa_name` of `getifaddrs`.
      */
@@ -642,8 +648,11 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
      *
      * The value comes from the field `ifa_broadaddr` of `getifaddrs`, if the flag `IFF_BROADCAST` is set.
      *
-     * - Note: On Linux, an IPv4 address of an interface that supports broadcast can be configured without a broadcast
-     *   address. This is equal to ``address`` in that case, so compare the two before you send anything to it.
+     * - Note: On Linux, this is not always a broadcast address. An IPv4 address of an interface that supports broadcast can
+     *   be configured without one. The value is equal to ``address`` then. If the address has a peer instead, as in
+     *   `ip addr add 192.0.2.10 peer 192.0.2.20 dev eth0`, the value is the address of the peer. If you need a broadcast
+     *   address that you can rely on, compute it from ``address`` and ``netmask``. A network with a ``prefixLength`` of 31
+     *   or 32 has none.
      */
     public let broadcastAddress : String?
 
@@ -664,9 +673,8 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
     /**
      * The number that the system uses for the interface.
      *
-     * All addresses of an interface have the same index, unless it is nil for some of them because the lookup failed. So you
-     * can use it to find the ones that belong together. Leave out the instances without an index, because they can be of
-     * different interfaces:
+     * All addresses of an interface have the same index, unless it is nil for some of them. So you can use it to find the
+     * ones that belong together. Leave out the instances without an index, because they can be of different interfaces:
      *
      * ```swift
      * let interfaces = Interface.allInterfaces().filter { $0.index != nil }
@@ -680,6 +688,9 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
      * name either. That can happen on Linux: for an address with a label, and for an interface without a link-level
      * address, like a tunnel, that was removed while the list was created. It is also nil for every interface that you
      * create yourself.
+     *
+     * On Linux, an address with an unusual label can also have the index of another interface, see
+     * <doc:PlatformDifferences>.
      *
      * The value comes from the link-level address that `getifaddrs` lists for the interface, so it is from the same
      * moment as the address. If the list has none for this ``name``, the value comes from `if_nametoindex`, called at the
@@ -702,8 +713,11 @@ open class Interface : CustomStringConvertible, CustomDebugStringConvertible {
     /**
      * The interface name, the same as ``name``.
      *
-     * You get this text if you print an interface or use it in a string. It does not contain the address, so you cannot use
-     * it to tell several addresses of an interface apart.
+     * You get this text if you print a single interface or use it in a string. It does not contain the address, so you
+     * cannot use it to tell several addresses of an interface apart.
+     *
+     * - Important: If you print an array, an Optional or another value that contains interfaces, Swift uses
+     *   ``debugDescription`` for them. That text contains the address.
      */
     open var description: String { return name }
     

@@ -18,6 +18,11 @@ Change the URL and the version of the dependency:
 The product is still called `NetUtils`, and the package is still called `swift-netutils`. You do not have to change your
 targets or any `import NetUtils`.
 
+Another package that you depend on can still use the URL of the original repository. Swift Package Manager then warns
+about a conflicting identity, because both packages are called `swift-netutils`. If the version requirement of that
+package excludes the version that you ask for, for example because it only allows 4.2, the packages cannot be resolved.
+Update that package first.
+
 Swift Package Manager is the only way to install the library. There is no podspec, and Carthage is not supported.
 
 ### Check the Requirements
@@ -38,7 +43,8 @@ No public API of 4.2.1 was removed or has a different signature. These results a
 
 If your code works around one of these problems, you can remove the workaround, with one exception. On Linux,
 ``Interface/broadcastAddress`` is still equal to ``Interface/address`` if no broadcast address is configured. Keep the code
-that compares the two.
+that compares the two. If such an address has a peer, the value is the address of the peer since version 4.4.0, and that
+comparison does not find it, see <doc:PlatformDifferences>.
 
 ### What Is New
 
@@ -55,3 +61,5 @@ Your code can already have a property with one of these names. What you have to 
 - In a subclass of ``Interface``: rename it, because the subclass does not compile anymore.
 - In an `extension`, in the same module as the code that uses it: nothing. Your code keeps using your property.
 - In an `extension` in another module than the code that uses it: rename it if the compiler reports an ambiguous use.
+- In an `extension` of a protocol that you let ``Interface`` conform to: rename it. Code that reads the property of an
+  ``Interface`` gets the value of the library now, and the compiler does not report that.

@@ -25,7 +25,12 @@ The package needs Swift 5.9 or later, and it builds in the Swift 5 language mode
 
 On Linux, an IPv4 address can have a label, such as `eth0:1` for an address of `eth0`. The system reports the label
 instead of the interface name, and so does ``Interface/name``. An address of the same interface without a label has the name
-`eth0`. ``Interface/index`` is the same for all of them.
+`eth0`. ``Interface/index`` is the same for all of them, if the label has this form: the interface name, a colon and more
+text.
+
+The system also accepts other labels. ``Interface/index`` is `nil` for an address with such a label. There is one
+exception: if the label is the name of another interface, alone or with a colon and more text behind it, the value is the
+index of that other interface.
 
 The label is also part of ``Interface/stableID``, so that value changes if the label changes.
 
@@ -47,8 +52,14 @@ So do not use it to find out whether a cable is connected or Wi-Fi is joined.
 Linux allows an IPv4 address without a broadcast address on an interface that supports broadcast. The address itself is
 reported in that case, so ``Interface/broadcastAddress`` is equal to ``Interface/address``.
 
-Before version 4.4.0, this was the value for every address of such an interface on Linux, also for IPv6. That was a
-mistake in the library.
+Such an address can have an address for the other end instead, a peer, as in
+`ip addr add 192.0.2.10 peer 192.0.2.20 dev eth0`. Then the peer is reported, and ``Interface/broadcastAddress`` is the
+address of the peer. ``Interface/destinationAddress`` is `nil`, because the interface is not point-to-point. A comparison
+with ``Interface/address`` does not find this case. If you need a broadcast address that you can rely on, compute it from
+``Interface/address`` and ``Interface/netmask``. A network with a ``Interface/prefixLength`` of 31 or 32 has none.
+
+Before version 4.4.0, the value was the address itself for every address of such an interface on Linux, also for IPv6
+and for an address with a peer. That was a mistake in the library.
 
 ### The Same Address Several Times
 

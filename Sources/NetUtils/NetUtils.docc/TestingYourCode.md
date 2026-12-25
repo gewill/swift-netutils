@@ -14,7 +14,8 @@ Give your function a parameter for the interfaces. With a default value, the res
 ```swift
 func firstIPv4Candidate(in interfaces: [Interface] = Interface.allInterfaces()) -> String? {
     return interfaces
-        .filter { $0.family == .ipv4 && $0.isUp && $0.isRunning && !$0.isLoopback && !$0.isLinkLocal }
+        .filter { $0.family == .ipv4 && $0.isUp && $0.isRunning }
+        .filter { !$0.isLoopback && !$0.isPointToPoint && !$0.isLinkLocal }
         .compactMap { $0.address }
         .first
 }
@@ -68,6 +69,9 @@ class TunnelInterface: Interface {
     override var isPointToPoint: Bool { return true }
 }
 ```
+
+If your module isolates its code to the main actor by default, as the target of a new app in Xcode does, declare the
+subclass as `nonisolated class TunnelInterface`. Otherwise it does not compile, because ``Interface`` is not isolated.
 
 You cannot override ``Interface/destinationAddress`` and ``Interface/index`` in this way, because they are not open for
 subclasses. If your code depends on them, let it work with a type of your own that you create from an ``Interface``.

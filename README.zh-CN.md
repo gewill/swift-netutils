@@ -71,11 +71,14 @@ targets: [
 ```swift
 func firstIPv4Candidate(in interfaces: [Interface] = Interface.allInterfaces()) -> String? {
     return interfaces
-        .filter { $0.family == .ipv4 && $0.isUp && $0.isRunning && !$0.isLoopback && !$0.isLinkLocal }
+        .filter { $0.family == .ipv4 && $0.isUp && $0.isRunning }
+        .filter { !$0.isLoopback && !$0.isPointToPoint && !$0.isLinkLocal }
         .compactMap { $0.address }
         .first
 }
 ```
+
+第二个过滤条件还排除了点对点接口，例如 VPN 的隧道。手机的蜂窝连接也可能是点对点接口，如果也需要这些地址，请去掉这个条件。符合条件的地址仍可能不止一个；如果选中哪一个很重要，请让用户选择。
 
 ### 描述所在网络
 
@@ -129,7 +132,7 @@ let sorted = interfaces.sorted { first, second in
 | **网络** | |
 | `netmask` | 掩码，例如 `255.255.255.0` |
 | `prefixLength` | 掩码的长度，例如 24；掩码缺失、无效或不连续时为 `nil` |
-| `broadcastAddress` | IPv4 网络的广播地址 |
+| `broadcastAddress` | IPv4 网络的广播地址；在 Linux 上可能与 `address` 相同，也可能是对端（peer）的地址 |
 | `destinationAddress` | 点对点接口的对端地址，可能与 `address` 相同 |
 | **标识** | |
 | `id` | 每个实例都不同 |
@@ -140,7 +143,7 @@ let sorted = interfaces.sorted { first, second in
 - **有地址不等于能连通。** `isUp` 和 `isRunning` 都不能说明能否连上某台服务器。在 macOS 上，没有链路的接口，`isRunning` 也可能为 true。
 - **返回顺序不固定。** 如果需要固定的顺序，请自行排序。
 - **`Interface` 没有实现 `Equatable`、`Hashable` 和 `Comparable`**，因为两个接口怎样才算相等，取决于你的 App。它也不是 `Sendable`，要在其他任务中使用，请复制所需的值。
-- **地址可能是个人数据。** 写入日志之前，请先想想是否真的需要。`stableID` 里也包含地址。
+- **地址可能是个人数据。** 写入日志之前，请先想想是否真的需要。`stableID` 里也包含地址，直接打印接口数组得到的文本里同样包含地址。
 - **Linux 略有不同。** 例如，地址可以带有 `eth0:1` 这样的标签，这时 `name` 就是这个标签。
 
 ## 文档
@@ -153,10 +156,12 @@ let sorted = interfaces.sorted { first, second in
 
 把包的 URL 换成 `https://github.com/gewill/swift-netutils` 即可。原仓库的最后一个版本是 4.2.1，从 4.3.0 起的版本都在这里发布。4.2.1 的公开 API 没有删除，签名也没有改变。
 
+如果你依赖的其他包仍在使用原仓库的 URL，Swift Package Manager 会警告 identity 冲突；如果那个包的版本要求不包含你指定的版本，依赖将无法解析，需要先更新那个包。
+
 不同之处：
 
 - 系统返回没有地址的条目，或者地址无法转换为文本时，`allInterfaces()` 不再崩溃。
-- 在 Linux 上，`broadcastAddress` 是接口的广播地址，不再是接口自己的地址；只有没配置广播地址时，两者才相同。
+- 在 Linux 上，`broadcastAddress` 是接口的广播地址，不再是接口自己的地址。没有配置广播地址时，它仍与接口自己的地址相同；此时如果这个地址配置了对端（peer），它就是对端的地址。
 - `Interface` 增加了一些属性。如果你自己的代码已经声明了同名属性，可能需要改名。
 - 需要 Swift 5.9，以及[上文](#平台要求)列出的平台版本。
 - 只能通过 Swift Package Manager 安装。没有 podspec，也不支持 Carthage。

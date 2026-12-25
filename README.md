@@ -79,11 +79,17 @@ result. This finds an IPv4 address that is a good candidate to show to a user:
 ```swift
 func firstIPv4Candidate(in interfaces: [Interface] = Interface.allInterfaces()) -> String? {
     return interfaces
-        .filter { $0.family == .ipv4 && $0.isUp && $0.isRunning && !$0.isLoopback && !$0.isLinkLocal }
+        .filter { $0.family == .ipv4 && $0.isUp && $0.isRunning }
+        .filter { !$0.isLoopback && !$0.isPointToPoint && !$0.isLinkLocal }
         .compactMap { $0.address }
         .first
 }
 ```
+
+The second filter also leaves out point-to-point interfaces, such as the tunnel
+of a VPN. The cellular connection of a phone can be one of them too, so remove
+that condition if you want these addresses as well. Several addresses can still
+match, so let the user choose if it matters which one you get.
 
 ### Describe the Network
 
@@ -138,7 +144,7 @@ let sorted = interfaces.sorted { first, second in
 | **Network** | |
 | `netmask` | The netmask, for example `255.255.255.0` |
 | `prefixLength` | The length of the netmask, for example 24; `nil` if the netmask is missing, not valid or not contiguous |
-| `broadcastAddress` | The broadcast address of an IPv4 network |
+| `broadcastAddress` | The broadcast address of an IPv4 network; on Linux, it can be equal to `address` or be the address of a peer |
 | `destinationAddress` | The address of the other end of a point-to-point interface; can be equal to `address` |
 | **Identity** | |
 | `id` | New for every instance |
@@ -154,7 +160,8 @@ let sorted = interfaces.sorted { first, second in
   depends on your app when two interfaces are equal. It is not `Sendable`
   either, so copy the values that you need in another task.
 - **Addresses can be personal data.** Think about whether you need them before
-  you write them to a log. `stableID` contains the address too.
+  you write them to a log. `stableID` contains the address too, and so does the
+  text that you get when you print an array of interfaces.
 - **Linux is a bit different.** For example, an address can have a label like
   `eth0:1`, which is its `name` then.
 
@@ -172,13 +179,18 @@ Replace the package URL with `https://github.com/gewill/swift-netutils`. The las
 release of the original is 4.2.1, and releases from 4.3.0 on are made here. No
 public API of 4.2.1 was removed or has a different signature.
 
+If another package that you depend on still uses the original URL, Swift Package
+Manager warns about a conflicting identity. It cannot resolve the packages if
+that package does not allow the version that you ask for. Update that package
+first.
+
 What is different:
 
 - `allInterfaces()` does not crash anymore if the system returns an entry without
   an address, or if an address cannot be converted to text.
 - On Linux, `broadcastAddress` is the broadcast address of the interface, and not
-  the address of the interface itself. It is only equal to that if no broadcast
-  address is configured.
+  the address of the interface itself. If no broadcast address is configured, it
+  is still equal to that, or it is the address of a peer if the address has one.
 - `Interface` has more properties. If your own code already declares a property
   with the same name, you may have to rename it.
 - The package needs Swift 5.9 and the platform versions [above](#requirements).

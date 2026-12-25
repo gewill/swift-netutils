@@ -20,7 +20,7 @@ let addressesByIndex = Dictionary(grouping: interfaces, by: \.index)
 ```
 
 Grouping by ``Interface/name`` gives the same result on Apple platforms. On Linux, an IPv4 address can have a label that
-is reported as its name, see <doc:PlatformDifferences>.
+is reported as its name. An unusual label can also give it the index of another interface, see <doc:PlatformDifferences>.
 
 ### Pick a Kind of Address
 
@@ -30,15 +30,23 @@ on one link. This finds an IPv4 address that is a good candidate to show to a us
 ```swift
 func firstIPv4Candidate(in interfaces: [Interface] = Interface.allInterfaces()) -> String? {
     return interfaces
-        .filter { $0.family == .ipv4 && $0.isUp && $0.isRunning && !$0.isLoopback && !$0.isLinkLocal }
+        .filter { $0.family == .ipv4 && $0.isUp && $0.isRunning }
+        .filter { !$0.isLoopback && !$0.isPointToPoint && !$0.isLinkLocal }
         .compactMap { $0.address }
         .first
 }
 ```
 
+The second filter also leaves out point-to-point interfaces. These are tunnels, such as the ones of a VPN, and PPP
+connections. The cellular connection of a phone can be one of them too, so the function can return `nil` on a device
+that has no other connection. Remove that condition if you want these addresses as well.
+
 This does not prove that other devices can reach the address. On macOS, for example, an interface without a link can also
-be running, see <doc:PlatformDifferences>. A device can also have several addresses that match, and the order of the
-result is not defined. If it matters which one you get, let the user choose.
+be running, see <doc:PlatformDifferences>. A device can also have several addresses that match, for example the address of
+a virtual bridge, and the order of the result is not defined. If it matters which one you get, let the user choose.
+
+The result also does not tell the state of an IPv6 address. It can contain addresses that are still being checked for
+duplicates or failed that check, deprecated addresses, and temporary addresses that change over time.
 
 ### Connect to a Link-Local Address
 
@@ -80,8 +88,11 @@ value in the result of ``Interface/allInterfaces()``:
 | Point-to-point | `nil` | The other end, `nil` if the system does not report it |
 | Loopback | `nil` | `nil` |
 
-Both can be equal to ``Interface/address``, so compare them before you use them. On Linux, this happens in these cases:
+Both can be equal to ``Interface/address``, so compare them before you use them. On Linux, for example, this happens in
+these cases:
 
 - ``Interface/broadcastAddress``, if an IPv4 address is configured without a broadcast address.
 - ``Interface/destinationAddress``, if an IPv4 address is added to a tunnel without an address for the other end. For an
   IPv6 address, the value is `nil` in that case.
+
+On Linux, ``Interface/broadcastAddress`` can also be the address of a peer, see <doc:PlatformDifferences>.
