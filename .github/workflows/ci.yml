@@ -33,6 +33,9 @@ jobs:
             xcodebuild build -quiet -scheme NetUtils -destination "$destination" -derivedDataPath .build/xcode CODE_SIGNING_ALLOWED=NO
             echo "::endgroup::"
           done
+      - name: Build the documentation
+        # A warning of DocC fails the step, for example a link to a symbol that does not exist.
+        run: xcodebuild docbuild -quiet -scheme NetUtils -destination "generic/platform=macOS" -derivedDataPath .build/xcode CODE_SIGNING_ALLOWED=NO OTHER_DOCC_FLAGS=--warnings-as-errors
 
   linux:
     name: Test on Linux (Swift ${{ matrix.swift }})
